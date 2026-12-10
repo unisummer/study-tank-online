@@ -318,12 +318,12 @@ function onRound(info){
   updateHud();
 }
 function onTurn(m){if(!G||!G.online)return;finishPlay();if(typeof wordTipNext==='function')wordTipNext();if(m.tw)G.twisters=m.tw;if(m.env)G.env=m.env;if(m.twNew&&typeof addText==='function'){const t=m.tw[m.tw.length-1];if(t)addText(t.x,t.base-t.h-20,m.twNew===2?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',m.twNew===2?'#ff8a3d':'#d8ecff',2.2,22)}
-  const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
+  const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.order=m.order||[];G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
   G.state=(t===G.me&&t.isAI)?'wait':'aim';G.scope=false;G.double=false;G.warp=false;G.teleArm=false;G.repairUsed=false;aim=null;closeTray();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
   t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';
   if(m.extra){if(m.extra.survive&&G.me.alive&&!G.me.isAI)myGold('생존',m.extra.survive);
-    if(m.extra.crate){G.crates.push({id:m.extra.crate.id,x:m.extra.crate.x,y:mapKind==='wcave'?m.extra.crate.y-200:-60,ty:m.extra.crate.y,landed:false});addText(t.x,t.y-90,'하늘에서 보급 상자가 내려와요!','#ffd43b',2,18)}}
+    if(m.extra.crate){const c={id:m.extra.crate.id,x:m.extra.crate.x,y:mapKind==='wcave'?m.extra.crate.y-200:-60,ty:m.extra.crate.y,landed:false};G.crates.push(c);if(mapKind!=='wcave'&&typeof deliverCrate==='function')deliverCrate(c);else addText(t.x,t.y-90,'하늘에서 보급 상자가 내려와요!','#ffd43b',2,18)}}
   if(t===G.me&&!t.isAI){sfx('ok');if(mapView){cam.z=mapView.z;mapView=null;$('#bMap').textContent='🗺 전체 맵'}G.panHold=0}
   updateHud()}
 function myGold(l,a){if(a<=0)return;G.roundGold[l]=(G.roundGold[l]||0)+a;G.roundGoldTotal+=a;if(l!=='피해 보상'){addText(G.me.x,G.me.y-60,`+${a}G ${l}`,'#ffd43b',1.6,18);sfx('coin')}}
@@ -416,7 +416,8 @@ window.onlineStep=function(dt){
   if(BT.aiAim){const A=BT.aiAim,t=G.tanks[A.i];A.t+=dt;const k=Math.min(1,A.t/0.6);t.angle=A.from+(A.to-A.from)*k;t.showPow=A.pw*k}
   stepPlay(dt);
   // 상자 떨어지기 (보이기만, 줍기는 서버가 정함)
-  for(const c of G.crates){if(c.y<c.ty){c.y=Math.min(c.ty,c.y+60*dt);c.landed=c.y>=c.ty}else if(!isSolid(c.x,c.y+1)&&!isSolid(c.x-10,c.y+1)&&!isSolid(c.x+10,c.y+1)&&c.y<WH+20){c.y+=90*dt;c.ty=c.y;c.landed=false}else c.landed=true}
+  if(typeof updFlyers==='function')updFlyers(dt);
+  for(const c of G.crates){if(c.hold)continue;if(c.y<c.ty){c.y=Math.min(c.ty,c.y+60*dt);c.landed=c.y>=c.ty}else if(!isSolid(c.x,c.y+1)&&!isSolid(c.x-10,c.y+1)&&!isSolid(c.x+10,c.y+1)&&c.y<WH+20){c.y+=90*dt;c.ty=c.y;c.landed=false}else c.landed=true}
   G.flash=Math.max(0,(G.flash||0)-dt);
   for(const q of G.parts){q.life-=dt;q.vy+=q.grav*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}G.parts=G.parts.filter(q=>q.life>0);if(G.parts.length>900)G.parts.splice(0,G.parts.length-900);
   for(const tx of G.texts){tx.life-=dt;tx.y-=26*dt}G.texts=G.texts.filter(t=>t.life>0);

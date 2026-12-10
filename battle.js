@@ -59,7 +59,8 @@ class Battle {
     this.sim = E.makeSim(this.world, this.tanks, { teamMode: this.teamMode });
     this.roundGold = {}; this.ops = []; this.cycle = 1;
     this.sim.dropCrate();
-    this.turnStart = Math.floor(Math.random() * n); this.turn = this.turnStart - 1;
+    this.turnStart = Math.floor(Math.random() * n); this.turn = -1; this.turnsTaken = 0; this.charged = true;
+    this.tanks.forEach((t, i) => { t.delay = ((i - this.turnStart + n) % n) * 0.01; });
     this.bc({ t: 'b_round', info: this.roundInfo() });
     // 라운드 시작 연출(모든 탱크를 한 명씩 비춤, 최대 4.8초)이 끝난 뒤 첫 차례
     this.later(() => this.nextTurn(true), 1300 + Math.min(4800, 750 * n));
@@ -67,13 +68,22 @@ class Battle {
   addGold(goldByI) { for (const i in goldByI) { const g = this.roundGold[i] || (this.roundGold[i] = {}); for (const l in goldByI[i]) { g[l] = (g[l] || 0) + goldByI[i][l]; if (this.players[i]) this.players[i].goldSum = (this.players[i].goldSum || 0) + goldByI[i][l]; } } }
   weight(list) { return list.reduce((a, o) => a + (this.players[o.i].ai && !this.players[o.i].uid ? RW.aiWeight : 1), 0); }
   fmt(x) { return Number.isInteger(x) ? String(x) : x.toFixed(1); }
+  // ⏱ 딜레이 순서(포트리스2식): 차례가 끝나면 '6 + 쓴 시간(초) + 전략 무기 4 + 운(0~4)'만큼 딜레이가 쌓이고, 딜레이가 가장 적은 탱크가 다음 차례
+  //   → 빨리 쏘는 사람이 더 자주 차례를 받아 전체 템포가 빨라짐. 같은 사람이 연달아 두 번 하지는 않음
+  pickNext() { const n = this.tanks.length; let best = -1, bd = Infinity, bk = Infinity;
+    const alive = this.tanks.filter(t => t.alive).length;
+    for (let k = 1; k <= n; k++) { const i = ((this.turn < 0 ? -1 : this.turn) + k + n) % n, t = this.tanks[i]; if (!t.alive) continue; if (i === this.turn && alive > 1) continue; /* 방금 한 사람은 바로 또 하지 않음 */ const d = t.delay || 0; if (d < bd - 1e-9 || (Math.abs(d - bd) < 1e-9 && k < bk)) { bd = d; best = i; bk = k; } }
+    return best; }
+  chargeTurn() { if (this.charged || this.turn < 0 || !this.tanks[this.turn] || !this.turnAt) return; const t = this.tanks[this.turn];
+    const used = Math.min(this.turnSec, Math.max(0, ((this.firedAt || Date.now()) - this.turnAt) / 1000)); t.delay = (t.delay || 0) + 6 + used + (this.shotExtra || 0) + Math.random() * 4; this.charged = true; }  // 운: 0~4 무작위를 더해 순서를 꼭 맞혀 계산할 수 없게
+  orderView() { return this.tanks.filter(t => t.alive && t.i !== this.turn).sort((a, b) => (a.delay || 0) - (b.delay || 0)).map(t => t.i); }
   aliveTeams() { return [...new Set(this.tanks.filter(t => t.alive).map(t => t.team))]; }
 
   nextTurn(first) {
     if (this.dead) return;
     if (this.aliveTeams().length <= 1) return this.endRound();
     if (!this.envDone) { // 환경 요소 차례 (번개·운석·화산·밀물 …)
-      this.envDone = true; let ni = this.turn; for (let k = 0; k < this.tanks.length; k++) { ni = (ni + 1) % this.tanks.length; if (this.tanks[ni].alive) break; }
+      this.envDone = true; if (!first) this.chargeTurn(); const ni = this.pickNext();
       const r = this.sim.resolveEnv(ni);
       for (const e of r.ev) { if (e.e === 'boom') this.ops.push([e.dirt ? 1 : 0, e.x, e.y, e.r]); else if (e.e === 'fill') this.ops.push([2, e.x1, e.y1, e.x2, e.y2]); else if (e.e === 'clear') this.ops.push([3, e.x1, e.y1, e.x2, e.y2]); }
       this.addGold(r.gold);
@@ -82,25 +92,27 @@ class Battle {
       return this.nextTurn(first);
     }
     this.envDone = false;
-    const n = this.tanks.length; let idx = this.turn; const extra = {};
-    for (let k = 0; k < n; k++) {
-      idx = (idx + 1) % n;
-      if (idx === this.turnStart && !first) {
-        this.cycle++;
+    if (!first) this.chargeTurn();
+    const idx = this.pickNext(); const extra = {};
+    if (idx < 0) return this.endRound();
+    // 바퀴: 살아 있는 탱크 수만큼 차례가 돌면 한 바퀴
+    if (!first) { this.turnsTaken = (this.turnsTaken || 0) + 1; }
+    {
+      if (!first && this.turnsTaken >= this.tanks.filter(t => t.alive).length) {
+        this.turnsTaken = 0; this.cycle++;
         const g = {}; for (const t of this.tanks) if (t.alive && !t.isAI) g[t.i] = { 생존: 10 }; this.addGold(g); extra.survive = 10;
         if (Math.random() < 0.45) { const near = this.tanks[idx] && this.tanks[idx].alive ? this.tanks[idx] : this.tanks.filter(t => t.alive)[0]; const c = this.sim.dropCrate(near ? near.x : null); if (c) extra.crate = { id: c.id, x: c.x, y: c.y }; }
         if (this.cycle > 12) return this.endRound('time');
       }
-      first = false; if (this.tanks[idx].alive) break;
     }
-    this.turn = idx; const t = this.tanks[idx];
+    this.turn = idx; const t = this.tanks[idx]; this.turnAt = Date.now(); this.firedAt = 0; this.shotExtra = 0; this.charged = false;
     this.flags = { double: false, warp: false, repairUsed: false };
     this.sim.newWind(); const twN = this.sim.twTurn ? this.sim.twTurn() : null; this.state = 'aim';
     const p = this.players[idx];
     const away = !t.isAI && !this.io.online(t.uid);
     const ms = t.isAI ? 0 : (away ? 4000 : this.turnSec * 1000);
     this.deadline = Date.now() + ms;
-    this.bc({ t: 'b_turn', i: idx, wind: +this.sim.wind.toFixed(2), ms, cycle: this.cycle, extra, tw: this.sim.twView ? this.sim.twView() : [], twNew: twN ? (twN.fire ? 2 : 1) : 0, env: this.sim.envView() });
+    this.bc({ t: 'b_turn', i: idx, order: this.orderView(), wind: +this.sim.wind.toFixed(2), ms, cycle: this.cycle, extra, tw: this.sim.twView ? this.sim.twView() : [], twNew: twN ? (twN.fire ? 2 : 1) : 0, env: this.sim.envView() });
     if (t.isAI) this.later(() => this.aiAct(t), 900);
     else { const myRound = this.round, myTurn = this.turnId = (this.turnId || 0) + 1; this.later(() => { if (this.state === 'aim' && this.turn === idx && this.round === myRound && this.turnId === myTurn) { this.bc({ t: 'b_sys', text: `${t.name} 시간 끝!` }); this.nextTurn(); } }, ms + 300); }
     void p;
@@ -113,7 +125,7 @@ class Battle {
   }
   doShot(t, ang, pow, w, flags) {
     if (this.state !== 'aim') return;
-    this.state = 'resolve'; this.turnId = (this.turnId || 0) + 1;
+    this.state = 'resolve'; this.turnId = (this.turnId || 0) + 1; if (!this.firedAt) this.firedAt = Date.now(); if (E.SUPER.includes(w) || w === 'nuke') this.shotExtra = 4;
     const res = this.sim.resolveShot(t, ang, pow, w, flags);
     for (const e of res.ev) if (e.e === 'boom') this.ops.push([e.dirt ? 1 : 0, e.x, e.y, e.r]);
     this.addGold(res.gold);
