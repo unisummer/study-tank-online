@@ -356,7 +356,7 @@ function onStart(m){addSys('#orChat','대전 시작! 맵을 만드는 중…');c
 function buildTerrain(world){
   WW=world.WW;WH=world.WH;solid=world.solid;bedrockY=world.bedrockY;mapKind=world.kind;valleys=world.valleys;theme=THEMES[world.themeIdx%THEMES.length];
   const R=TE.rng(world.seed+7);hillSeed=[R()*6,R()*6,R()*6];
-  terrain=document.createElement('canvas');terrain.width=WW;terrain.height=WH;tctx=terrain.getContext('2d');
+  terrain=document.createElement('canvas');terrain.width=WW;terrain.height=WH;tctx=terrain.getContext('2d');TERRMAT=world.mat;watchTerrain();
   const img=tctx.createImageData(WW,WH),d=img.data,mat=world.mat,th=theme;
   const c1=hexRgb(th.d1),c2=hexRgb(th.d2),ct=hexRgb(th.top),st=[126,130,142],wd=[156,108,62];
   for(let x=0;x<WW;x++){let depth=-1;
@@ -407,7 +407,7 @@ function myGold(l,a){if(a<=0)return;G.roundGold[l]=(G.roundGold[l]||0)+a;G.round
 function boomFx(e){const W=WEAPONS[e.w]||{r:e.r};const r=e.r;
   if(e.dirt){addDirt(e.x,e.y,r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-e.x,t.y-10-e.y)<r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(r*0.5);i++)G.parts.push({x:e.x,y:e.y,vx:rand(-r*2,r*2),vy:rand(-r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,r/8);sfx('boom');return}
-  carve(e.x,e.y,r);addBoomSprite(e.x,e.y,r);G.shake=Math.max(G.shake||0,Math.min(e.w==='nuke'?30:18,r/3));sfx(r>50?'bigboom':'boom');
+  carve(e.x,e.y,r);addBoomSprite(e.x,e.y,r);G.shake=Math.max(G.shake||0,Math.min(e.w==='nuke'?30:18,r/3));boomSnd(e.w,r);
   if(e.w==='nuke'){addText(e.x,e.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30;for(let i=0;i<70;i++){const a=rand(Math.PI*1.1,Math.PI*1.9),sp=rand(80,420);G.parts.push({x:e.x+rand(-40,40),y:e.y,vx:Math.cos(a)*sp*0.5,vy:Math.sin(a)*sp,life:rand(1,2),max:2,size:rand(14,30),color:i%2?'rgba(255,170,60,.55)':'rgba(90,80,80,.5)',grav:-40})}}
   if(e.w==='tri3')G.shake=20;
   const n=Math.min(120,Math.round(r*0.9));for(let i=0;i<n;i++){const a=rand(0,7),s=rand(40,320);G.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:rand(0.4,0.9),max:0.9,size:rand(3,8),color:Math.random()<0.5?'#ffb347':'#ff6b3d',grav:300})}
@@ -454,7 +454,7 @@ function onShot(m){if(!G||!G.online)return;finishPlay();aim=null;if(typeof dirSh
   const t=G.tanks[m.i];t.angle=m.a;t.showPow=0;BT.aiAim=null;if(m.w)t.lastW=m.w;
   if(t.isAI||t!==G.me)addText(t.x,t.y-56,m.warp?'이동 포탄':NAMEW(m.w),'#fff',1,14);
   const mz=t;for(let i=0;i<10;i++)G.parts.push({x:mz.x+Math.cos(m.a)*22,y:mz.y-10+Math.sin(m.a)*22,vx:Math.cos(m.a)*rand(40,160)+rand(-30,30),vy:Math.sin(m.a)*rand(40,160)+rand(-30,30),life:0.4,max:0.4,size:rand(3,6),color:'rgba(230,230,230,.8)',grav:-20});
-  sfx('fire');BT.pmap.clear();
+  fireSnd(m.w);BT.pmap.clear();
   BT.play={t:0,k:0,j:0,res:m.res,final:m.final,mine:t===G.me,track:[]};G.state='fly';G.panHold=0;updateHud()}
 function onEnv(m){if(!G||!G.online)return;finishPlay();aim=null;if(m.env)G.env=m.env;
   BT.pmap.clear();BT.play={t:0,k:0,j:0,res:m.res,final:m.final,mine:false,track:[]};G.state='fly';G.panHold=0;if(!m.res.fired)finishPlay()}
