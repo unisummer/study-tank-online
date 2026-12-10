@@ -167,7 +167,9 @@ function onMsg(m){
     case 'grades':setVisGrades(m.grades,false);toast('선생님이 고를 수 있는 문제 범위를 바꿨어요',2200);if(ON.room)renderRoom();break;
     case 'hello':if(m.grades)setVisGrades(m.grades,false);ON.you=m.you;ON.channel=m.channel;ON.className=m.className;ON.rooms=m.rooms;ON.online=m.online;$('#olChat').innerHTML='';m.chat.forEach(c=>addChat('#olChat',c));if(m.chatOff)addSys('#olChat','지금은 선생님이 채팅을 꺼 두었어요.');renderLobbyOn();break;
     case 'rooms':ON.rooms=m.rooms;ON.online=m.online;renderLobbyOn();break;
-    case 'room':{const was=ON.room;ON.room=m.room;if(!was||was.id!==m.room.id){$('#orChat').innerHTML=''}if(!(G&&G.online)&&(m.room.state==='wait'||!was))showRoom();renderRoom();break}
+    case 'room':{const was=ON.room;ON.room=m.room;const newRoom=!was||was.id!==m.room.id;if(newRoom){$('#orChat').innerHTML=''}
+      // 방 정보가 바뀔 때마다 방 화면으로 끌어오지 않음 — 상점·강화·영단어·문제 만들기·설정에 있는 사람은 그대로 둠 (8명 이상이면 방 소식이 잦음)
+      if(!(G&&G.online)&&(newRoom||(m.room.state==='wait'&&(was.state!=='wait'||!inRoomSide()))))showRoom();renderRoom();break}
     case 'left':ON.room=null;if(m.why)toast(m.why);showOnLobby();break;
     case 'chat':addChat(m.scope==='room'?'#orChat':'#olChat',m);break;
     case 'sys':addSys(ON.room?'#orChat':'#olChat',m.text);break;
@@ -225,11 +227,12 @@ $('#olUp').onclick=()=>{showScreen('#sUpgrade');renderUpgrade()};
 $('#olMake').onclick=()=>{makeMode='screen';mkSet=D.set.data;showScreen('#sMake');renderMake()};
 $('#olOut').onclick=()=>leaveOnline();
 // 상점에서 돌아올 때
-const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
+const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(window.ONLINE_MODE&&shopBack==='#sRound'){shopLeftRound();return shBack()}if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
 // 골드 표시 갱신에 온라인 로비도 포함
 const rgv=window.refreshGoldViews;refreshGoldViews=function(){rgv();if(window.ONLINE_MODE&&D)$('#olGold').textContent=D.gold+'G'};
 
 /* ---------- 방 ---------- */
+function inRoomSide(){return ['#sShop','#sUpgrade','#sMake','#sVocab','#sSettings'].some(id=>{const e=$(id);return e&&!e.classList.contains('hidden')})}
 function showRoom(){hideAllScreens();$('#sOnRoom').classList.remove('hidden');setTimeout(()=>{if(ON.room&&!$('#sOnRoom').classList.contains('hidden'))tutMaybe('room')},500)}
 function chipsTo(box,items,cur,cb,enabled){const el=$(box);el.innerHTML='';items.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(String(v)===String(cur)?' on':'');b.textContent=l;b.disabled=!enabled;b.onclick=()=>cb(v);el.appendChild(b)})}
 function renderRoom(){const r=ON.room;if(!r)return;if(r.data&&DATASETS[r.data]&&D&&D.set.data!==r.data){D.set.data=r.data;saveNow()}const host=r.host===ON.you.id;const mine=r.slots.find(s=>s.uid===ON.you.id);
@@ -449,7 +452,7 @@ function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;
   updateHud()}
 
 /* ---- 라운드 · 경기 끝 ---- */
-function onRoundEnd(m){if(!G||!G.online)return;finishPlay();G.state='over';aim=null;closeTray();
+function onRoundEnd(m){if(!G||!G.online)return;BT.inShop=false;BT.shopNames=[];finishPlay();G.state='over';aim=null;closeTray();
   const gold=m.gold[BT.myI]||{};G.roundGold=gold;G.roundGoldTotal=Object.values(gold).reduce((a,b)=>a+b,0);
   if(BT.eng)D.lockGold=(D.lockGold||0)+G.roundGoldTotal;else D.gold+=G.roundGoldTotal;G.matchGold+=G.roundGoldTotal;saveNow();sendLoadout();
   m.points.forEach((pt,i)=>{if(G.players[i])G.players[i].points=pt});G.teamWins=m.teamWins.slice();
@@ -491,7 +494,13 @@ function onSync(m){if(!m.info)return;onRound(m.info);if(m.tw)G.twisters=m.tw;if(
 
 // 혼자 하기 버튼들을 온라인일 때만 다르게
 const _rdNext=$('#rdNext').onclick,_fnLobby=$('#fnLobby').onclick,_mnQuit=$('#mnQuit').onclick;
-$('#rdNext').onclick=()=>{if(!(G&&G.online))return _rdNext();sendLoadout();send({t:'b_next'});const b=$('#rdNext');b.disabled=true;b.textContent='다른 친구를 기다려요… (25초 뒤 자동 시작)'};
+$('#rdNext').onclick=()=>{if(!(G&&G.online))return _rdNext();BT.inShop=false;sendLoadout();send({t:'b_next'});const b=$('#rdNext');b.disabled=true;b.textContent='다른 친구를 기다려요… (25초 뒤 자동 시작)'};
+// 라운드 사이 상점: 들어가면 서버에 알려 자동 시작을 미룸(최대 90초), 나오면 알림
+const _rdShop=$('#rdShop').onclick;$('#rdShop').onclick=()=>{if(G&&G.online&&!BT.inShop){BT.inShop=true;send({t:'b_shop',v:true})}_rdShop()};
+function shopLeftRound(){if(G&&G.online&&BT.inShop){BT.inShop=false;send({t:'b_shop',v:false})}}
+function renderShopping(){const el=$('#rdShopping');if(!el)return;const n=BT.shopNames||[];el.textContent=n.length?`🛒 ${n.join(', ')} 상점 이용 중 — 다 살 때까지 기다려요 (최대 ${Math.max(0,Math.ceil(((BT.shopUntil||0)-Date.now())/1000))}초)`:'';el.style.display=n.length?'':'none';
+  const sb=$('#shopRoundNote');if(sb){const left=Math.max(0,Math.ceil(((BT.shopUntil||0)-Date.now())/1000));sb.style.display=BT.inShop?'':'none';sb.textContent=`⏳ 라운드 사이 상점이에요 — ${left}초 안에 다 사고 「돌아가기」를 누르세요`}}
+setInterval(()=>{if(G&&G.online)renderShopping()},1000);
 $('#fnLobby').onclick=()=>{if(!(G&&G.online))return _fnLobby();backToRoom()};
 $('#mnQuit').onclick=()=>{if(!(G&&G.online))return _mnQuit();$('#mMenu').classList.add('hidden');if(!confirmQuit())return;send({t:'leave'});ON.room=null;G=null;document.body.classList.remove('battle');$('#hud').classList.add('hidden');showOnLobby()};
 function confirmQuit(){return window.__gtNoConfirm||window.confirm('대전에서 나갈까요? 내 탱크는 컴퓨터가 대신 움직여요.')}
@@ -499,7 +508,7 @@ $('#orStart').onclick=()=>{if(ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){nee
 $('#orReady').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);if(!(m&&m.ready)&&ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){needFee();return}sendLoadout();send({t:'ready',v:!(m&&m.ready)})};
 
 window.__onBattle=function(m){switch(m.t){
-  case 'b_round':onRound(m.info);break;
+  case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);break;
   case 'b_turn':onTurn(m);break;
   case 'b_env':onEnv(m);break;
   case 'b_haz':if(G&&G.online)for(const h of m.hz){const t=G.tanks[h.i];if(!t)continue;t.hp=h.hp;addText(t.x,t.y-46,h.s,h.fire?'#ffb347':'#b6ff6b',1.2,18);if(typeof sfx==='function')sfx('no');updateHud()}break;
@@ -511,6 +520,7 @@ window.__onBattle=function(m){switch(m.t){
   case 'b_sys':if(G&&G.online)toast(m.text,2200);break;
   case 'b_ai':if(G&&G.online&&G.tanks[m.i]){G.tanks[m.i].isAI=true;G.tanks[m.i].p.isAI=true}break;
   case 'b_round_end':onRoundEnd(m);break;
+  case 'b_shopping':BT.shopNames=m.names||[];BT.shopUntil=Date.now()+(m.left||0);renderShopping();break;
   case 'b_match_end':onMatchEnd(m);break;
   case 'b_sync':onSync(m);break;
 }};

@@ -5,6 +5,7 @@ const E = require('./engine');
 const TEAMCOL = [['#3fa7ff', '#5cc8ff', '#2f7fe0', '#8fd3ff'], ['#ff5a5f', '#ff8a5c', '#e0434f', '#ff9fb0']];
 const COLORS = ['#3fa7ff', '#ff5a5f', '#ffb400', '#b06bff', '#2ecc71', '#ff8fd0', '#ff7f27', '#bfbfbf'];
 const AI_AMMO = () => ({ scatter: 1, mid: 1, multi: 1, homing: 1, gasS: 1, big: 1, dig: 1, mirv: 1, roller: 1, [E.SUPER[Math.floor(Math.random() * E.SUPER.length)]]: 1 });
+const INTER_MAX = 90000;   // 라운드 사이 최대 대기(상점 이용 중일 때)
 const AWAY_TO_AI = 60000;
 // 라운드 보상 — 사람이 많은 판일수록 크게. 컴퓨터 탱크는 반만 셈 (컴퓨터로 채워 보상 부풀리기 방지)
 const RW = { rankPerBeat: 60, teamWinPerEnemy: 100, teamLosePerEnemy: 30, aliveBonus: 50, aiWeight: 0.5 };
@@ -29,14 +30,16 @@ class Battle {
   loadout(uid) { return (this.room.loadouts && this.room.loadouts[uid]) || {}; }
 
   tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' }; }
-  roundInfo() { return { mapArg: this.room.map, round: this.round, total: this.total, seed: this.seed, kind: this.world.kind, teamMode: this.teamMode, teamWins: this.teamWins, tanks: this.tanks.map(t => this.tankView(t)), crates: this.sim.crates.map(c => ({ id: c.id, x: c.x, y: c.y })), turnSec: this.turnSec, data: this.room.data, tw: this.sim.twView ? this.sim.twView() : [], env: this.sim.envView() }; }
+  roundInfo() { return { mapArg: this.mapArg || this.room.map, round: this.round, total: this.total, seed: this.seed, kind: this.world.kind, teamMode: this.teamMode, teamWins: this.teamWins, tanks: this.tanks.map(t => this.tankView(t)), crates: this.sim.crates.map(c => ({ id: c.id, x: c.x, y: c.y })), turnSec: this.turnSec, data: this.room.data, tw: this.sim.twView ? this.sim.twView() : [], env: this.sim.envView() }; }
 
   startRound() {
     this.envDone = false;
     this.round++; this.state = 'start';
     const n = this.players.length;
     this.seed = Math.floor(Math.random() * 1e9);
-    this.world = E.genWorld(this.seed, this.room.map, n);
+    // 랜덤 맵이어도 첫 라운드는 쉬운 기본 맵(언덕 평원)
+    this.mapArg = this.room.map === 'random' && this.round === 1 ? 'hills' : this.room.map;
+    this.world = E.genWorld(this.seed, this.mapArg, n);
     let spawns = E.pickSpawns(this.world, n, this.world.R);
     if (this.teamMode) {
       const sorted = spawns.slice().sort((a, b) => a.x - b.x); const half = Math.ceil(n / 2);
@@ -152,9 +155,13 @@ class Battle {
     this.doShot(t, ang, pow, w, { double: this.flags.double || !!m.dbl, warp: this.flags.warp || !!m.warp, secondW: m.w2 && E.WSTAT[m.w2] ? m.w2 : 'basic' });
   }
   onFell(uid) { const t = this.curOf(uid); if (!t) return; this.sim.ev = []; this.sim.t = 0; this.sim.gold = {}; this.sim.killTank(t, 'fall'); const ev = this.sim.ev; this.sim.ev = null; this.addGold(this.sim.gold); this.bc({ t: 'b_ev', ev }); this.state = 'resolve'; this.later(() => this.nextTurn(), 1200); }
-  onNext(uid) { this.next.add(uid); this.checkNext(); }
+  onNext(uid) { this.next.add(uid); if (this.shopping && this.shopping.delete(uid)) this.bcShopping(); this.checkNext(); }
+  // 라운드 사이 상점: 상점에 있는 사람이 있으면 자동 시작을 미룸 (라운드가 끝나고 최대 90초)
+  onShop(uid, v) { if (this.state !== 'inter') return; this.shopping = this.shopping || new Set(); if (v) this.shopping.add(uid); else this.shopping.delete(uid); this.bcShopping(); }
+  bcShopping() { const names = [...(this.shopping || [])].map(u => (this.players.find(p => p.uid === u) || {}).name).filter(Boolean); this.bc({ t: 'b_shopping', names, left: Math.max(0, this.interStart + INTER_MAX - Date.now()) }); }
+  autoNext() { if (this.state !== 'inter') return; const shop = [...(this.shopping || [])].filter(u => this.io.online(u)); if (shop.length && Date.now() < this.interStart + INTER_MAX) { this.later(() => this.autoNext(), 2000); return; } this.goNext(); }
   checkNext() { if (this.state !== 'inter') return; const humans = this.players.filter(p => !p.ai && this.io.online(p.uid)); if (humans.every(p => this.next.has(p.uid))) this.goNext(); }
-  goNext() { if (this.state !== 'inter') return; this.state = 'start'; this.next.clear(); if (this.round >= this.total) this.matchEnd(); else this.startRound(); }
+  goNext() { if (this.state !== 'inter') return; this.state = 'start'; this.next.clear(); if (this.shopping) this.shopping.clear(); if (this.round >= this.total) this.matchEnd(); else this.startRound(); }
   onAway(uid) { const p = this.players.find(p => p.uid === uid); if (!p || p.ai) return; p.away = Date.now(); this.later(() => { if (p.away && Date.now() - p.away >= AWAY_TO_AI - 100 && !this.io.online(uid)) this.toAI(p, '연결이 끊긴 지 60초가 지나 컴퓨터가 대신해요'); }, AWAY_TO_AI); this.checkNext(); }
   onBack(uid, send) { const p = this.players.find(p => p.uid === uid); if (p) p.away = 0; send({ t: 'b_sync', info: this.tanks ? this.roundInfo() : null, ops: this.ops || [], turn: this.turn, state: this.state, ms: Math.max(0, (this.deadline || 0) - Date.now()), wind: this.sim ? this.sim.wind : 0, tw: this.sim && this.sim.twView ? this.sim.twView() : [], env: this.sim && this.sim.envView ? this.sim.envView() : null, players: this.players.map(p => ({ name: p.name, team: p.team, uid: p.uid, ai: p.ai })) }); }
   toAI(p, why) { p.ai = true; const i = this.players.indexOf(p); if (this.tanks && this.tanks[i]) { this.tanks[i].isAI = true; this.tanks[i].ammo = AI_AMMO(); if (this.state === 'aim' && this.turn === i) this.later(() => this.aiAct(this.tanks[i]), 600); } this.bc({ t: 'b_sys', text: `${p.name}: ${why}` }); this.bc({ t: 'b_ai', i }); this.checkNext(); }
@@ -182,7 +189,8 @@ class Battle {
     for (const t of this.tanks) { const p = this.players[t.i]; p.kills += t.roundKills || 0; p.dmg += t.dmgDealt || 0; }
     this.bc({ t: 'b_round_end', round: this.round, total: this.total, why: why || '', winTeam, teamWins: this.teamWins,
       ranks: this.tanks.map(t => ({ i: t.i, rank: t.rank, alive: t.alive, kills: t.roundKills || 0 })), gold: this.roundGold, points: this.players.map(p => p.points) });
-    this.later(() => this.goNext(), 25000);
+    this.interStart = Date.now(); if (this.shopping) this.shopping.clear();
+    this.later(() => this.autoNext(), 25000);
   }
   matchEnd() {
     this.state = 'over';

@@ -253,6 +253,7 @@ function onMsg(c, info, raw) {
     case 'b_skip': if (r && r.battle) r.battle.onSkip(info.uid); return;
     case 'b_fell': if (r && r.battle) r.battle.onFell(info.uid); return;
     case 'b_next': if (r && r.battle) r.battle.onNext(info.uid); return;
+    case 'b_shop': if (r && r.battle) r.battle.onShop(info.uid, !!m.v); return;
     case 'b_sync': if (r && r.battle) r.battle.onBack(info.uid, o => S(c, o)); return;
     case 'rank': S(c, { t: 'rank', me: RT.tierOf(info.uid), board: RT.board(30) }); return;
     case 'cboard': if (info.channel && info.channel.startsWith('class:')) S(c, classBoardMsg(info.channel.slice(6), info.uid)); return;
