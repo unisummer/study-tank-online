@@ -376,7 +376,7 @@ function gasLabel(o) { return (o.fire ? '🔥 불길 -' : '☠ 독가스 -') + o
 function genWorld(seed, kind, nTanks) {
   const R = rng(seed); const rand = (a, b) => a + R() * (b - a);
   if (!MAPKEYS.includes(kind)) kind = MAPKEYS[Math.floor(R() * MAPKEYS.length)];
-  const themeIdx = Math.floor(R() * 4);
+  const themeIdx = Math.floor(R() * 5);
   nTanks = nTanks || 4;
   const WW = Math.round(clamp(1800 + nTanks * 400, 2600, 5000)), WH = 1300;
   const mat = new Uint8Array(WW * WH);
