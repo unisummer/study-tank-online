@@ -124,6 +124,8 @@ label.f .gnum{width:22px;height:22px;font-size:13px;margin-right:6px;vertical-al
 #turnBar.low .tb-lab{background:#d63031;animation:tbPulse .5s infinite alternate}
 @keyframes tbPulse{from{transform:scale(1)}to{transform:scale(1.12)}}
 #turnBanner{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:40;pointer-events:none;background:linear-gradient(180deg,#3fa7ff,#2b6de8);border:4px solid #ffd43b;border-radius:22px;padding:14px 30px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5);transition:all .25s}
+#otherBanner{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.8);opacity:0;z-index:39;pointer-events:none;background:rgba(15,25,45,.88);border:3px solid #ff9f43;border-radius:16px;padding:8px 22px;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #000;transition:opacity .2s,transform .2s;white-space:nowrap}
+#otherBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#otherBanner small{display:block;font-size:13px;color:#ffd08a;font-weight:700}
 #turnBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #turnBanner b{display:block;font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)}
 #turnBanner span{font-size:15px;font-weight:700;color:#e6f2ff}
@@ -187,6 +189,7 @@ table.res .n{text-align:right}
 <canvas id="cv"></canvas>
 
 <!-- 전투 화면 HUD -->
+<div id="otherBanner"></div>
 <div id="turnBanner"><b>🎯 내 차례!</b><span id="tbSub">이동 · 아이템 · 발사</span></div>
 <div id="hud" class="hidden">
   <div class="top">
@@ -346,6 +349,7 @@ table.res .n{text-align:right}
     <h2>⚙ 설정</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:14px">
       <div class="row" style="justify-content:space-between"><div><b>화면 어디서나 당기기</b><div class="sub">손가락이 탱크를 가릴 때 편해요</div></div><button class="chip" id="stAny"></button></div>
+      <div class="row" style="justify-content:space-between"><div><b>조준할 때 적까지 한 화면에</b><div class="sub">켜면(기본) 내 차례에 나와 가장 가까운 적이 함께 보이게 화면을 맞춰요. 끄면 내 차례에도 내 탱크 중심. 다른 사람 차례는 언제나 연출 카메라</div></div><button class="chip" id="stFit"></button></div>
       <div class="row" style="justify-content:space-between"><div><b>소리</b></div><button class="chip" id="stSound"></button></div>
       <div class="row" style="justify-content:space-between"><div><b>배경음악</b><div class="sub">전투 중에 나오는 신나는 음악</div></div><button class="chip" id="stMusic"></button></div>
       <div class="row" style="justify-content:space-between"><div><b>전체 화면</b><div class="sub">휴대폰에서 더 넓게</div></div><button class="chip" id="stFull">켜기</button></div>
@@ -1316,7 +1320,7 @@ function startRound(){
   addText(G.me.x,G.me.y-80,`라운드 ${G.round} · ${MAPS[kind].name}`,'#fff',2.4,26);
   dropCrate();
   if(D.items.startShield>0&&!G.me.rainbow){D.items.startShield--;G.me.shield=true;saveNow();addText(G.me.x,G.me.y-110,`시작 방어막 켜짐! (남은 ${D.items.startShield}개)`,'#8ff',2.2,18)}
-  nextTurn(true);
+  nextTurn(true);startIntro();
 }
 function aliveTanks(){return G.tanks.filter(t=>t.alive)}
 const sameTeam=(a,b)=>a&&b&&a.team===b.team;
@@ -1333,7 +1337,7 @@ function nextTurn(first){
     first=false;if(G.tanks[idx].alive)break}
   G.turn=idx;const t=G.tanks[idx];G.cur=t;wordTipNext();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
-  G.state='aim';G.timer=t.isAI?99:20;G.timerMax=G.timer;G.camManual=false;if(t===G.me)setTimeout(()=>{if(G&&G.cur===G.me&&G.state==='aim')myTurnBanner()},350);G.shots=1;G.scope=false;G.double=false;G.teleArm=false;G.warp=false;G.repairUsed=false;t.fuel=t.fuelMax;
+  G.state='aim';G.timer=t.isAI?99:20;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;setTimeout(()=>{if(G&&G.cur===t&&G.state==='aim')turnBannerFor(t)},350);G.shots=1;G.scope=false;G.double=false;G.teleArm=false;G.warp=false;G.repairUsed=false;t.fuel=t.fuelMax;
   G.wind=clamp((G.wind||0)*0.4+rand(-0.8,0.8),-1,1)*WINDMAX;
   { const before=G.twisters.length;twisterTurn(G.twisters,WW,surfTop,G.wind,rand,()=>G.twSeq++);const nw=G.twisters[G.twisters.length-1];
     if(G.twisters.length>before&&nw)addText(nw.x,nw.base-nw.h-30,nw.fire?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',nw.fire?'#ffb347':'#e8f4ff',2.4,22)}
@@ -1359,7 +1363,7 @@ function useAmmo(t,w){if(w==='basic')return;if(t===G.me){D.ammo[w]--;saveNow()}e
 function muzzle(t,a){const r=t.rot||0;return{x:t.x+Math.sin(r)*4+Math.cos(a)*22,y:t.y-(isUni(t.skin)?26:10)-Math.cos(r)*4+Math.sin(a)*22}}
 // 멀티 미사일: 9발을 0.045초 간격으로 쏨. 각 발은 조금씩 더 높게/낮게 + 그만큼 빠르게/느리게 → 낮은 각도면 길게 흩어지고, 70~80° 고각이면 거의 한곳에 모임
 const MULTI_OFF=[0,-1,1,-2,2,-3,3,-4,4].map(k=>k*0.012),MULTI_GAP=0.045;
-function fire(t,ang,pow,w){t.lastW=w;
+function fire(t,ang,pow,w){t.lastW=w;dirShot(t);
   if(G&&G.ropeArm&&t===G.me&&myAimTurn()){ropeShoot(t,ang);return}
   if(t.rope)releaseRope(t,true);
   if(G&&G.online){if(t===G.me&&window.onlineFire)window.onlineFire(ang,pow,w);return}
@@ -1770,13 +1774,14 @@ function myAimTurn(){return G&&G.state==='aim'&&G.cur===G.me&&G.me.alive&&!QZ}
 cv.addEventListener('pointerdown',e=>{ensureAudio();try{musicUpdate()}catch(_){}if(!G)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});closeTray();
   if(ptrs.size===2){aim=null;pan=null;const [a,b]=[...ptrs.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y),z0:cam.z};return}
+  if(DIR.intro){skipIntro();ptrs.delete(e.pointerId);return}
   if(miniHit(e.clientX,e.clientY)){const m=MINI;cam.x=(e.clientX-m.x)/m.w*WW;cam.y=(e.clientY-m.y)/m.h*WH;G.panHold=4;G.camManual=true;clampCam();ptrs.delete(e.pointerId);return}
   if(G.teleArm&&myAimTurn()){doTeleport(e.clientX,e.clientY);ptrs.delete(e.pointerId);return}
   if(myAimTurn()){const ts=toScreen(G.me.x,G.me.y-12);const near=Math.hypot(e.clientX-ts.x,e.clientY-ts.y)<Math.max(56,40*sc());
     if(near||D.set.anywhere){aim={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,ang:G.me.angle,pow:0,len:0};if(!G.camManual)G.panHold=0;return}}
   pan={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y};G.panHold=3});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];cam.z=pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(10,pinch.d0);G.panHold=3;G.camManual=true;clampCam();return}
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];cam.z=pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(10,pinch.d0);G.panHold=3;G.zoomHold=6;G.camManual=true;clampCam();return}
   if(aim){aim.x=e.clientX;aim.y=e.clientY;const dx=aim.sx-e.clientX,dy=aim.sy-e.clientY;aim.len=Math.hypot(dx,dy);
     if(aim.len>10){aim.ang=Math.atan2(dy,dx);aim.base=clamp(aim.len/(Math.min(cw,ch)*0.42)*POWMAX,0,POWMAX);
       // 손가락이 화면 끝에 닿았는데 더 당기고 싶을 때: 끝에서 누르고 있으면 힘이 계속 차오름
@@ -1803,11 +1808,39 @@ function endMyTurn(){if(!G||G.cur!==G.me||G.state!=='aim'||!G.me.alive)return;co
   toast('턴을 넘겼어요');G.state='settle';G.settleT=0;G.shots=0}
 function focusMe(){if(!G||!G.me)return;G.panHold=0;G.camManual=false;G.focusT=3.5;if(mapView){cam.z=mapView.z;mapView=null;$('#bMap').textContent='🗺 전체 맵'}}
 function toggleFollow(){if(!D)return;D.set.follow=!D.set.follow;saveNow();updateHud();toast(D.set.follow?'🎥 내 탱크 따라가기 켜짐 — 화면이 내 탱크에 머물러요':'🎥 따라가기 꺼짐 — 차례인 탱크를 보여 줘요',1800);if(D.set.follow)focusMe()}
-function camFollow(dt,tx,ty){const k=1-Math.pow(0.02,dt);
+// 🎬 연출 카메라 (포트리스식): 라운드 시작에 모두를 한 명씩 비추고 → 차례인 사람 → 쏘는 장면 → 날아가는 포탄 → 터진 자리 → 다음 사람
+const DIR={intro:null,shot:null,boom:null};
+function camStdZ(){return 0.85}
+function showOther(html,ms){const b=$('#otherBanner');if(!b)return;b.innerHTML=html;b.classList.add('on');clearTimeout(showOther.t);if(ms)showOther.t=setTimeout(()=>b.classList.remove('on'),ms)}
+function hideOther(){const b=$('#otherBanner');if(b)b.classList.remove('on')}
+function startIntro(){if(!G||!G.tanks)return;const L=G.tanks.filter(t=>t.alive);if(L.length<2){DIR.intro=null;return}
+  const per=Math.min(0.75,4.8/L.length);DIR.intro={list:L,i:0,t:per,per};DIR.shot=DIR.boom=null;const t=L[0];cam.x=t.x;cam.y=t.y-120;cam.z=camStdZ();introLabel(t)}
+function introLabel(t){showOther(`${t===G.me?'📍 나 · ':''}${escapeHtml(t.name)}<small>${DIR.intro.i+1} / ${DIR.intro.list.length} · 화면을 누르면 건너뛰기</small>`,0)}
+function skipIntro(){if(!DIR.intro)return;DIR.intro=null;hideOther();turnBannerFor(G&&G.cur)}
+function turnBannerFor(t){if(!G||!t||DIR.intro)return;if(t===G.me&&!t.isAI){myTurnBanner();return}showOther(`🎯 ${escapeHtml(t.name)} 차례`,1300)}
+function dirStep(dt){
+  if(DIR.intro){DIR.intro.t-=dt;if(DIR.intro.t<=0){DIR.intro.i++;if(DIR.intro.i>=DIR.intro.list.length)skipIntro();else{DIR.intro.t=DIR.intro.per;introLabel(DIR.intro.list[DIR.intro.i])}}}
+  if(DIR.shot){DIR.shot.time-=dt;if(DIR.shot.time<=0)DIR.shot=null}
+  if(DIR.boom){DIR.boom.t-=dt;if(DIR.boom.t<=0)DIR.boom=null}
+  if(G.zoomHold>0)G.zoomHold-=dt}
+function dirShot(t){if(t)DIR.shot={t,time:0.45};DIR.boom=null}
+function dirBoom(x,y){if(G&&!DIR.intro)DIR.boom={x,y,t:0.9}}
+function dirTarget(){if(!G)return null;
+  if(DIR.intro){const t=DIR.intro.list[DIR.intro.i];return{x:t.x,y:t.y-120,fast:true}}
+  if(DIR.shot&&DIR.shot.t)return{x:DIR.shot.t.x,y:DIR.shot.t.y-110};                         // 쏘는 장면
+  if(G.proj&&G.proj.length){const p=G.proj.find(q=>q.track)||G.proj[0];return{x:p.x,y:Math.max(p.y,150)}}  // 날아가는 포탄
+  if(DIR.boom)return{x:DIR.boom.x,y:DIR.boom.y-60};                                           // 터진 자리 잠깐
+  if(G.second&&G.second.t)return{x:G.second.t.x,y:G.second.t.y-110};                          // 두 번째 탄을 쏠 사람
+  const c=G.cur||G.me;return c?{x:c.x,y:c.y-120}:null}
+function camFollow(dt,tx,ty){dirStep(dt);const k=1-Math.pow(0.02,dt);
+  const tg=dirTarget();if(tg){tx=tg.x;ty=tg.y}
+  if(DIR.intro){const kk=1-Math.pow(0.0004,dt);cam.x+=(tx-cam.x)*kk;cam.y+=(ty-cam.y)*kk;cam.z+=(camStdZ()-cam.z)*kk;return}
   if(G.focusT>0||(D&&D.set.follow&&!myAimTurn())){if(G.focusT>0)G.focusT-=dt;const m=G.me;if(m){const zt=Math.max(cam.z,0.85);cam.x+=(m.x-cam.x)*k;cam.y+=(m.y-120-cam.y)*k;if(G.focusT>0)cam.z+=(zt-cam.z)*Math.min(1,k);return}}
   if(myAimTurn()&&G.camManual)return; // 직접 확대·이동한 화면은 당겨도 그대로
-  if(myAimTurn()){const f=aimFrame();if(f){cam.x+=(f.x-cam.x)*k;cam.y+=(f.y-cam.y)*k;cam.z+=(f.z-cam.z)*Math.min(1,k*0.8);return}}
-  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}
+  if(myAimTurn()&&D&&D.set.camFit!==false){  // 내 차례는 '쏘는 사람' 화면: 나와 적을 한 화면에(기본). 연출 카메라는 다른 사람 차례를 볼 때
+  const f=aimFrame();if(f){cam.x+=(f.x-cam.x)*k;cam.y+=(f.y-cam.y)*k;cam.z+=(f.z-cam.z)*Math.min(1,k*0.8);return}}
+  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+  if(!(typeof mapView!=='undefined'&&mapView)&&!(G.zoomHold>0))cam.z+=(camStdZ()-cam.z)*Math.min(1,k*0.6)}  // 화면 크기는 늘 같게(직접 확대하면 잠깐 그대로)
 $('#bFocus').onclick=()=>focusMe();$('#bFollow').onclick=()=>toggleFollow();
 const POWMAX=200; // 힘 최대 (100이면 넓은 맵 끝까지 못 감)
 function aimTick(dt){if(!aim||!aim.edge||aim.pow>=POWMAX)return;aim.bonus=(aim.bonus||0)+dt*90;aim.pow=clamp((aim.base||0)+aim.bonus,0,POWMAX)}
@@ -1815,7 +1848,7 @@ function endPtr(e){ptrs.delete(e.pointerId);
   if(aim){const a=aim;aim=null;if(a.len>=24&&a.pow>=5&&myAimTurn())fire(G.me,a.ang,Math.round(a.pow),G.weapon);else if(a.len>4)toast('발사 취소')}
   if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
-cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();cam.z*=1-clamp(e.deltaY,-100,100)*0.0015;G.panHold=3;G.camManual=true;clampCam()},{passive:false});
+cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();cam.z*=1-clamp(e.deltaY,-100,100)*0.0015;G.panHold=3;G.zoomHold=6;G.camManual=true;clampCam()},{passive:false});
 // 이동 버튼 (누르고 있기)
 let moveDir=0;
 function holdBtn(el,dir){const on=e=>{e.preventDefault();ensureAudio();moveDir=dir;el.classList.add('on')};const off=()=>{if(moveDir===dir)moveDir=0;el.classList.remove('on')};
@@ -1928,7 +1961,7 @@ function tintSprite(img,color){const k=img.src.length+'|'+color;if(SPR.tint[k])r
     if(h>0.15&&h<0.47&&s2>0.22){const [r,g,b]=hsl2rgb(th,Math.min(1,ts*0.9+s2*0.15),l);a[i]=r*255;a[i+1]=g*255;a[i+2]=b*255}}
   x.putImageData(d,0,0);return SPR.tint[k]=c}
 // 무기 → 포탄 그림 (0 둥근 폭탄, 1 작은 포탄, 2 미사일, 3 큰 미사일), 흙폭탄·불꽃은 기존 모양
-function addBoomSprite(x,y,r){if(!G)return;(G.booms||(G.booms=[])).push({x,y,r,t0:performance.now()})}
+function addBoomSprite(x,y,r){if(!G)return;dirBoom(x,y);(G.booms||(G.booms=[])).push({x,y,r,t0:performance.now()})}
 function drawBooms(){if(!G||!G.booms||!G.booms.length)return;const now=performance.now();
   G.booms=G.booms.filter(b=>{const f=Math.floor((now-b.t0)/(b.r>60?95:70));if(f>=7)return false;const im=SPR.boom[f];if(!sprOk(im))return true;const S=Math.max(44,b.r*2.9)*(f===0?0.7:1);const H=S*im.naturalHeight/im.naturalWidth;const rr=Math.max(14,b.r)*(0.7+f*0.22);
     if(f<4){ctx.beginPath();ctx.arc(b.x,b.y,rr,0,7);ctx.lineWidth=7;ctx.strokeStyle=`rgba(0,0,0,${0.45-f*0.1})`;ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=`rgba(255,255,255,${0.95-f*0.2})`;ctx.stroke()}
@@ -2104,7 +2137,7 @@ function loop(now){
     for(const t of G.tanks)tankPhysics(t,dt);
     if(!G.online&&G.state==='aim'&&G.cur&&G.cur.alive&&G.env&&G.env.gas&&G.env.gas.length)hazTouchS(G.cur);
     updCrates(dt);G.flash=Math.max(0,(G.flash||0)-dt);
-    if(G.state==='aim'){const t=G.cur;
+    if(G.state==='aim'&&!DIR.intro){const t=G.cur;
       if(t===G.me){if(moveDir&&!aim&&!QZ)moveTank(t,moveDir,dt);else{t.crawlDir=0;t.crawlSense=0;iceIdle(t,dt)}if(!QZ&&!COACH&&$('#mMenu').classList.contains('hidden'))G.timer-=dt;if(G.timer<=0){toast('시간 끝! 다음 차례');G.state='settle';G.settleT=0;G.shots=0}
         const fb=$('#fuelBar');fb.style.width=(t.fuel/t.fuelMax*100)+'%';const tm=$('#hTimer');if(tm)tm.textContent=Math.max(0,Math.ceil(G.timer))}
       else aiUpdate(t,dt);
@@ -2331,8 +2364,9 @@ $('#upQuiz').onclick=()=>openQuiz({title:'골드 채우기',earn:true});
 $('#upBack').onclick=()=>openLobby();
 
 // 설정
-function renderSettings(){{const gb=$('#stGradeBox');gb.classList.toggle('hidden',!isAdmin());if(isAdmin()){const box=$('#stGrades');box.innerHTML='';Object.keys(GRADES).forEach(g=>{const b=document.createElement('button');const on=VIS_GRADES.includes(g);b.className='chip'+(on?' on':'');b.textContent=(on?'✅ ':'⬜ ')+GRADES[g];b.onclick=()=>{let v=VIS_GRADES.includes(g)?VIS_GRADES.filter(x=>x!==g):VIS_GRADES.concat(g);if(!v.length){toast('적어도 한 학년은 켜 두어야 해요');return}setVisGrades(Object.keys(GRADES).filter(x=>v.includes(x)),true);renderSettings()};box.appendChild(b)})}}const a=$('#stAny');a.textContent=D.set.anywhere?'켜짐':'꺼짐';a.classList.toggle('on',D.set.anywhere);const s=$('#stSound');s.textContent=D.set.sound?'켜짐':'꺼짐';s.classList.toggle('on',D.set.sound);const mu=$('#stMusic');const mo=D.set.music!==false;mu.textContent=mo?'켜짐':'꺼짐';mu.classList.toggle('on',mo)}
+function renderSettings(){{const gb=$('#stGradeBox');gb.classList.toggle('hidden',!isAdmin());if(isAdmin()){const box=$('#stGrades');box.innerHTML='';Object.keys(GRADES).forEach(g=>{const b=document.createElement('button');const on=VIS_GRADES.includes(g);b.className='chip'+(on?' on':'');b.textContent=(on?'✅ ':'⬜ ')+GRADES[g];b.onclick=()=>{let v=VIS_GRADES.includes(g)?VIS_GRADES.filter(x=>x!==g):VIS_GRADES.concat(g);if(!v.length){toast('적어도 한 학년은 켜 두어야 해요');return}setVisGrades(Object.keys(GRADES).filter(x=>v.includes(x)),true);renderSettings()};box.appendChild(b)})}}const a=$('#stAny');a.textContent=D.set.anywhere?'켜짐':'꺼짐';a.classList.toggle('on',D.set.anywhere);{const on=D.set.camFit!==false;const f=$('#stFit');f.textContent=on?'켜짐':'꺼짐';f.classList.toggle('on',on)}const s=$('#stSound');s.textContent=D.set.sound?'켜짐':'꺼짐';s.classList.toggle('on',D.set.sound);const mu=$('#stMusic');const mo=D.set.music!==false;mu.textContent=mo?'켜짐':'꺼짐';mu.classList.toggle('on',mo)}
 $('#stAny').onclick=()=>{D.set.anywhere=!D.set.anywhere;saveNow();renderSettings()};
+$('#stFit').onclick=()=>{D.set.camFit=D.set.camFit===false;saveNow();renderSettings()};
 $('#stSound').onclick=()=>{D.set.sound=!D.set.sound;saveNow();renderSettings();musicUpdate()};
 $('#stMusic').onclick=()=>{ensureAudio();D.set.music=D.set.music===false;saveNow();renderSettings();musicUpdate()};
 $('#stFull').onclick=()=>{try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}};
@@ -3424,7 +3458,7 @@ function onRound(info){
   updateHud();
 }
 function onTurn(m){if(!G||!G.online)return;finishPlay();if(typeof wordTipNext==='function')wordTipNext();if(m.tw)G.twisters=m.tw;if(m.env)G.env=m.env;if(m.twNew&&typeof addText==='function'){const t=m.tw[m.tw.length-1];if(t)addText(t.x,t.base-t.h-20,m.twNew===2?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',m.twNew===2?'#ff8a3d':'#d8ecff',2.2,22)}
-  const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;if(m.i===BT.myI&&m.ms>0&&typeof myTurnBanner==='function')setTimeout(myTurnBanner,300);
+  const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
   G.state=(t===G.me&&t.isAI)?'wait':'aim';G.scope=false;G.double=false;G.warp=false;G.teleArm=false;G.repairUsed=false;aim=null;closeTray();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
   t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';
@@ -3481,7 +3515,7 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
   }}
 
 /* ---- 발사 장면 다시 보기 ---- */
-function onShot(m){if(!G||!G.online)return;finishPlay();aim=null;
+function onShot(m){if(!G||!G.online)return;finishPlay();aim=null;if(typeof dirShot==='function')dirShot(G.tanks[m.i]);
   const t=G.tanks[m.i];t.angle=m.a;t.showPow=0;BT.aiAim=null;if(m.w)t.lastW=m.w;
   if(t.isAI||t!==G.me)addText(t.x,t.y-56,m.warp?'이동 포탄':NAMEW(m.w),'#fff',1,14);
   const mz=t;for(let i=0;i<10;i++)G.parts.push({x:mz.x+Math.cos(m.a)*22,y:mz.y-10+Math.sin(m.a)*22,vx:Math.cos(m.a)*rand(40,160)+rand(-30,30),vy:Math.sin(m.a)*rand(40,160)+rand(-30,30),life:0.4,max:0.4,size:rand(3,6),color:'rgba(230,230,230,.8)',grav:-20});
@@ -3614,7 +3648,7 @@ $('#orStart').onclick=()=>{if(ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){nee
 $('#orReady').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);if(!(m&&m.ready)&&ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){needFee();return}sendLoadout();send({t:'ready',v:!(m&&m.ready)})};
 
 window.__onBattle=function(m){switch(m.t){
-  case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);break;
+  case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);if(typeof startIntro==='function')startIntro();break;
   case 'b_turn':onTurn(m);break;
   case 'b_env':onEnv(m);break;
   case 'b_haz':if(G&&G.online)for(const h of m.hz){const t=G.tanks[h.i];if(!t)continue;t.hp=h.hp;addText(t.x,t.y-46,h.s,h.fire?'#ffb347':'#b6ff6b',1.2,18);if(typeof sfx==='function')sfx('no');updateHud()}break;

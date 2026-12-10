@@ -61,7 +61,8 @@ class Battle {
     this.sim.dropCrate();
     this.turnStart = Math.floor(Math.random() * n); this.turn = this.turnStart - 1;
     this.bc({ t: 'b_round', info: this.roundInfo() });
-    this.later(() => this.nextTurn(true), 2500);
+    // 라운드 시작 연출(모든 탱크를 한 명씩 비춤, 최대 4.8초)이 끝난 뒤 첫 차례
+    this.later(() => this.nextTurn(true), 1300 + Math.min(4800, 750 * n));
   }
   addGold(goldByI) { for (const i in goldByI) { const g = this.roundGold[i] || (this.roundGold[i] = {}); for (const l in goldByI[i]) { g[l] = (g[l] || 0) + goldByI[i][l]; if (this.players[i]) this.players[i].goldSum = (this.players[i].goldSum || 0) + goldByI[i][l]; } } }
   weight(list) { return list.reduce((a, o) => a + (this.players[o.i].ai && !this.players[o.i].uid ? RW.aiWeight : 1), 0); }

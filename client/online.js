@@ -318,7 +318,7 @@ function onRound(info){
   updateHud();
 }
 function onTurn(m){if(!G||!G.online)return;finishPlay();if(typeof wordTipNext==='function')wordTipNext();if(m.tw)G.twisters=m.tw;if(m.env)G.env=m.env;if(m.twNew&&typeof addText==='function'){const t=m.tw[m.tw.length-1];if(t)addText(t.x,t.base-t.h-20,m.twNew===2?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',m.twNew===2?'#ff8a3d':'#d8ecff',2.2,22)}
-  const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;if(m.i===BT.myI&&m.ms>0&&typeof myTurnBanner==='function')setTimeout(myTurnBanner,300);
+  const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
   G.state=(t===G.me&&t.isAI)?'wait':'aim';G.scope=false;G.double=false;G.warp=false;G.teleArm=false;G.repairUsed=false;aim=null;closeTray();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
   t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';
@@ -375,7 +375,7 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
   }}
 
 /* ---- 발사 장면 다시 보기 ---- */
-function onShot(m){if(!G||!G.online)return;finishPlay();aim=null;
+function onShot(m){if(!G||!G.online)return;finishPlay();aim=null;if(typeof dirShot==='function')dirShot(G.tanks[m.i]);
   const t=G.tanks[m.i];t.angle=m.a;t.showPow=0;BT.aiAim=null;if(m.w)t.lastW=m.w;
   if(t.isAI||t!==G.me)addText(t.x,t.y-56,m.warp?'이동 포탄':NAMEW(m.w),'#fff',1,14);
   const mz=t;for(let i=0;i<10;i++)G.parts.push({x:mz.x+Math.cos(m.a)*22,y:mz.y-10+Math.sin(m.a)*22,vx:Math.cos(m.a)*rand(40,160)+rand(-30,30),vy:Math.sin(m.a)*rand(40,160)+rand(-30,30),life:0.4,max:0.4,size:rand(3,6),color:'rgba(230,230,230,.8)',grav:-20});
@@ -508,7 +508,7 @@ $('#orStart').onclick=()=>{if(ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){nee
 $('#orReady').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);if(!(m&&m.ready)&&ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){needFee();return}sendLoadout();send({t:'ready',v:!(m&&m.ready)})};
 
 window.__onBattle=function(m){switch(m.t){
-  case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);break;
+  case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);if(typeof startIntro==='function')startIntro();break;
   case 'b_turn':onTurn(m);break;
   case 'b_env':onEnv(m);break;
   case 'b_haz':if(G&&G.online)for(const h of m.hz){const t=G.tanks[h.i];if(!t)continue;t.hp=h.hp;addText(t.x,t.y-46,h.s,h.fire?'#ffb347':'#b6ff6b',1.2,18);if(typeof sfx==='function')sfx('no');updateHud()}break;
