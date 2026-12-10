@@ -180,13 +180,13 @@ function twisterStep(p, h, list, rand, onEvt, wind) {
 /* ===== 환경 요소 12종 (회오리 말고) — 혼자 하기·서버가 함께 씀 =====
    C = {WW, WH, kind, R, wind, isSolid(x,y), spawn({x,y,vx,vy,w}), text(x,y,s,c,z), fill(x1,y1,x2,y2), clear(x1,y1,x2,y2)} */
 const ENV_INFO = { cloud: '⚡ 번개 구름', meteor: '☄️ 운석 경보', bridge: '🌈 무지개 다리', hole: '🌀 블랙홀', gust: '💨 돌풍 띠', crystal: '🪞 반사 수정',
-  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선' };
+  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥' };
 const ENV_ONE = ['tide', 'volcano', 'ice', 'boss'];   // 한 번에 하나만
 const ENV_PRIZES = ['air', 'triple', 'napalm', 'death', 'leap', 'nuke'];
 function envNew() { return { list: [], seq: 1, water: null }; }
 function envPool(kind) {
-  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2]];
-  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1]];
+  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3]];
+  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4]];
   if (!['hills', 'scorched', 'sphinx'].includes(kind)) p.push(['tide', 2]);
   if (['hills', 'scorched', 'sphinx', 'canyon', 'grave', 'towers', 'sky'].includes(kind)) p.push(['volcano', 2], ['ice', 2]);
   return p;
@@ -222,6 +222,8 @@ function envMake(k, st, C) {
       if (!a || !b) return null; if (R() < 0.5) return { t: k, id, ax: a.x, ay: a.y, bx: b.x, by: b.y, life: 4 }; return { t: k, id, ax: b.x, ay: b.y, bx: a.x, by: a.y, life: 4 };
     }
     case 'gust': return { t: k, id, y: Math.round(rand(WH * 0.15, WH * 0.5)), hh: 45, dir: R() < 0.5 ? -1 : 1, pow: 750, life: 3 };
+    // 불기둥(포트리스2): 땅에서 하늘 끝까지 솟은 불. 지나간 포탄은 길·속도는 그대로, 피해만 2배 (움직임 방해 없음)
+    case 'pillar': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
     case 'crystal': { const a = envAir(C, 44, WW * 0.15, WW * 0.85, 140, WH * 0.7); return a ? { t: k, id, x: a.x, y: a.y, r: 30, hp: 3, life: 6 } : null; }
     case 'tide': return { t: k, id, step: 34, life: 4, first: 1 };
     case 'volcano': {
@@ -276,7 +278,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G' }[k];
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배' }[k];
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -290,6 +292,7 @@ function envStep(p, h, st, on) {
     if (o.gone) continue;
     switch (o.t) {
       case 'gust': if (Math.abs(p.y - o.y) < o.hh) p.vx += o.dir * o.pow * h; break;
+      case 'pillar': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if ((p.dmgX || 1) < 2) { p.dmgX = 2; if (on) on('pillar', o, p); } } break;
       case 'hole': if (!p.envCd) { let dx = null, dy = null; if (Math.hypot(p.x - o.ax, p.y - o.ay) < 26) { dx = o.bx; dy = o.by; } else if (Math.hypot(p.x - o.bx, p.y - o.by) < 26) { dx = o.ax; dy = o.ay; }
           if (dx !== null) { const sp = Math.hypot(p.vx, p.vy) || 1; p.x = dx + p.vx / sp * 30; p.y = dy + p.vy / sp * 30; p.envCd = 0.4; if (on) on('hole', o, p); return 2; } } break;
       case 'crystal': { const ddx = p.x - o.x, ddy = p.y - o.y, d = Math.hypot(ddx, ddy);
@@ -516,8 +519,10 @@ function makeSim(w, tanks, opts) {
 
   /* ---- 보급 상자 ---- */
   function rollCrate() { const tot = CRATE_POOL.reduce((a, b) => a + b[1], 0); let x = R() * tot; for (const [k, wt] of CRATE_POOL) { x -= wt; if (x <= 0) return k; } return 'gold'; }
-  S.dropCrate = function () {
-    let x = Math.round(rand(150, WW - 150)), y = 0; if (w.kind === 'wcave') { for (let k = 0; k < 20 && isSolid(x, WH * 0.36); k++) x = Math.round(rand(150, WW - 150)); y = Math.round(WH * 0.36); } while (y < WH && !(isSolid(x, y + 1) || isSolid(x - 10, y + 1) || isSolid(x + 10, y + 1))) y++;
+  // 보급 상자: nearX를 주면 그 탱크 근처에 떨어짐 (20%는 거의 머리 위, 나머지는 옆으로 60~380 떨어진 곳)
+  S.dropCrate = function (nearX) {
+    let x = Math.round(rand(150, WW - 150)), y = 0;
+    if (nearX != null) { const off = R() < 0.2 ? rand(-25, 25) : (R() < 0.5 ? -1 : 1) * rand(60, 380); x = Math.round(Math.max(150, Math.min(WW - 150, nearX + off))); } if (w.kind === 'wcave') { for (let k = 0; k < 20 && isSolid(x, WH * 0.36); k++) x = Math.round(rand(150, WW - 150)); y = Math.round(WH * 0.36); } while (y < WH && !(isSolid(x, y + 1) || isSolid(x - 10, y + 1) || isSolid(x + 10, y + 1))) y++;
     if (y >= WH - 2) return null;
     const c = { id: S.crateSeq++, x, y, item: rollCrate() }; S.crates.push(c); return c;
   };
@@ -548,6 +553,7 @@ function makeSim(w, tanks, opts) {
   function envFx(k, o, a, b) { // a = 포탄(p) 또는 쏜 탱크
     const id = o.id;
     if (k === 'hole') text(a.x, a.y - 30, '🌀 쑥!', '#d9b3ff', 18);
+    else if (k === 'pillar') text(a.x, a.y - 30, '🔥 피해 2배!', '#ffb347', 18);
     else if (k === 'refl') { text(o.x, o.y - 40, '🪞 팅!', '#bff6ff', 18); E({ e: 'envset', id, hp: o.hp }); }
     else if (k === 'crack') { text(o.x, o.y - 40, '🪞 수정이 깨졌어요!', '#bff6ff', 20); E({ e: 'envgone', id }); }
     else if (k === 'balloon') { const t = a; if (o.prize === 'gold') goldFor(t, '황금 풍선', 200); else if (t.isAI && t.ammo) t.ammo[o.prize] = (t.ammo[o.prize] || 0) + 1; E({ e: 'prize', i: t.i, item: o.prize, src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y) }); }

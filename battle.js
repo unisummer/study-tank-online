@@ -88,7 +88,7 @@ class Battle {
       if (idx === this.turnStart && !first) {
         this.cycle++;
         const g = {}; for (const t of this.tanks) if (t.alive && !t.isAI) g[t.i] = { 생존: 10 }; this.addGold(g); extra.survive = 10;
-        if (Math.random() < 0.45) { const c = this.sim.dropCrate(); if (c) extra.crate = { id: c.id, x: c.x, y: c.y }; }
+        if (Math.random() < 0.45) { const near = this.tanks[idx] && this.tanks[idx].alive ? this.tanks[idx] : this.tanks.filter(t => t.alive)[0]; const c = this.sim.dropCrate(near ? near.x : null); if (c) extra.crate = { id: c.id, x: c.x, y: c.y }; }
         if (this.cycle > 12) return this.endRound('time');
       }
       first = false; if (this.tanks[idx].alive) break;
