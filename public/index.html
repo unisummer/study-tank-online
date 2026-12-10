@@ -1620,7 +1620,7 @@ function explode(p){
   if(p.w==='napalm'){for(let i=0;i<12;i++){let y=p.y,k=0;while(isSolid(p.x,y)&&k<30){y--;k++}
     G.delayed.push({t:0.02*i,p:sub('napf',{y:y-2,x:p.x+rand(-10,10),vx:rand(-160,160),vy:rand(-180,-60),napalm:true})})}}
   if(p.w==='air'){addText(p.x,p.y-60,'하늘 폭격!','#ffd43b',1.6,26);for(let i=0;i<9;i++)G.delayed.push({t:0.5+i*0.12,p:sub('airb',{x:p.x+(i-4)*34+rand(-12,12),y:-40-rand(0,120),vx:rand(-15,15),vy:250})})}
-  if(p.w==='nuke'){addText(p.x,p.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30}
+  if(p.w==='nuke'){addText(p.x,p.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30;nukeFx(p.x,p.y,W.r)}
   if(W.dirt){addDirt(p.x,p.y,W.r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-p.x,t.y-10-p.y)<W.r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(W.r*0.5);i++)G.parts.push({x:p.x,y:p.y,vx:rand(-W.r*2,W.r*2),vy:rand(-W.r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,W.r/8);G.flyT=0;sfx('boom');return}
   const hits=[];for(const t of G.tanks){if(!t.alive)continue;const d=Math.hypot(t.x-p.x,(t.y-10)-p.y);const R=W.r+14;
@@ -2313,7 +2313,34 @@ function coinFly(amt){if(!G||!G.me||amt<5)return;const tg=$('#hGold');if(!tg||!t
     setTimeout(()=>{c.style.transform=`translate(${tx-parseFloat(c.style.left)}px,${ty-parseFloat(c.style.top)}px) scale(.6)`;c.style.opacity='0.2'},30+i*55);
     setTimeout(()=>{c.remove();tg.classList.remove('gpulse');void tg.offsetWidth;tg.classList.add('gpulse')},700+i*55)}}
 function addBoomSprite(x,y,r){if(!G)return;dirBoom(x,y);boomJuice(x,y,r);(G.booms||(G.booms=[])).push({x,y,r,t0:performance.now()})}
-function drawBooms(){if(!G||!G.booms||!G.booms.length)return;const now=performance.now();
+/* 🍄 초대형 폭탄 버섯구름: 번쩍 → 땅을 따라 퍼지는 충격파 → 불기둥이 솟고 → 위에서 버섯 갓이 퍼지며 → 불색에서 잿빛 연기로 식어 감 (약 6초) */
+function nukeFx(x,y,r){if(!G)return;const R=Math.min(150,Math.max(100,r*0.34));(G.mush||(G.mush=[])).push({x,y,R,r,t0:performance.now(),seed:Math.random()*9,based:false});
+  G.flash=Math.max(G.flash||0,1.1);G.shake=Math.max(G.shake||0,34);if(!DIR.intro)DIR.boom={x,y:y-R*1.5,t:3.2}}
+function mushCol(k,a){const C=[[255,250,210],[255,170,60],[200,80,30],[110,70,60],[92,88,98]];const f=Math.min(3.999,Math.max(0,k*4)),i=Math.floor(f),u=f-i,A=C[i],B=C[i+1];return`rgba(${Math.round(A[0]+(B[0]-A[0])*u)},${Math.round(A[1]+(B[1]-A[1])*u)},${Math.round(A[2]+(B[2]-A[2])*u)},${a})`}
+function drawMush(){if(!G||!G.mush||!G.mush.length)return;const now=performance.now();
+  G.mush=G.mush.filter(m=>{const t=(now-m.t0)/1000;if(t>6.2)return false;
+    if(!m.based){m.based=true;const y0=m.y;for(let k=0;k<m.r+160;k+=3)if(isSolid(m.x,y0+k)){m.y=y0+k;break}if(DIR.boom&&!DIR.intro)DIR.boom={x:m.x,y:m.y-m.R*1.6,t:3.2}} /* 버섯구름은 파인 구덩이 바닥에서 솟음 */
+    const R=m.R,ease=v=>1-Math.pow(1-Math.min(1,v),3);const rise=ease(t/1.8);
+    const fade=t<4.4?1:Math.max(0,1-(t-4.4)/1.8),heat=Math.min(1,t/3.2);
+    // 충격파 고리 (땅을 따라 납작하게)
+    if(t<1.1){ctx.save();ctx.globalAlpha=(1-t/1.1)*0.85;ctx.strokeStyle='#fff';ctx.lineWidth=10*(1-t/1.1)+2;ctx.beginPath();ctx.ellipse(m.x,m.y,30+t*1100,12+t*160,0,0,7);ctx.stroke();ctx.restore()}
+    // 바닥 먼지 치마
+    {const sk=Math.min(1,t/0.5)*(t<2.6?1:Math.max(0,1-(t-2.6)/1.4));ctx.globalAlpha=0.7*fade*sk;ctx.fillStyle=mushCol(0.55+heat*0.45,1);ctx.beginPath();ctx.ellipse(m.x,m.y-4,R*(0.5+1.5*rise),R*0.16*(0.6+rise*0.5),0,Math.PI,0);ctx.fill()}
+    const capY=m.y-R*2.7*rise,capR=R*(0.5+0.55*rise)*(1+0.12*Math.max(0,t-1.8)/3);
+    // 기둥
+    for(let i=0;i<=12;i++){const f=i/12,yy=m.y-(m.y-capY)*f,w=R*(0.2+0.05*Math.sin(i*1.9+t*3+m.seed))*(1-f*0.25);ctx.globalAlpha=fade*0.95;ctx.fillStyle=mushCol(Math.min(1,heat*0.9+f*0.25),1);ctx.beginPath();ctx.arc(m.x+Math.sin(i*2.3+m.seed+t)*w*0.25,yy,w,0,7);ctx.fill()}
+    // 기둥 중간 고리 구름
+    if(t>0.7&&t<3.6){const a=Math.min(1,(t-0.7)/0.4)*Math.min(1,(3.6-t)/0.6)*0.7*fade;ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=R*0.09;ctx.beginPath();ctx.ellipse(m.x,m.y-(m.y-capY)*0.55,R*0.5*rise+10,R*0.11,0,0,7);ctx.stroke();ctx.restore()}
+    // 버섯 갓: 바깥 뭉게구름 + 안쪽 불빛
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2+m.seed,px=m.x+Math.cos(a)*capR*0.95,py=capY+Math.sin(a)*capR*0.42-capR*0.08,pr=capR*(0.36+0.12*Math.sin(i*3.1+m.seed))*(1+0.04*Math.sin(t*2+i));
+      ctx.globalAlpha=fade;ctx.fillStyle=mushCol(Math.min(1,heat+(Math.sin(a)<0?0.12:0)),1);ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.fill()}
+    ctx.globalAlpha=fade;ctx.fillStyle=mushCol(Math.min(1,heat*0.85),1);ctx.beginPath();ctx.ellipse(m.x,capY-capR*0.08,capR*0.95,capR*0.55,0,0,7);ctx.fill();
+    if(heat<0.95){const g=ctx.createRadialGradient(m.x,capY,0,m.x,capY,capR*1.1);g.addColorStop(0,`rgba(255,240,180,${0.9*(1-heat)})`);g.addColorStop(0.5,`rgba(255,140,40,${0.6*(1-heat)})`);g.addColorStop(1,'rgba(255,100,20,0)');ctx.globalAlpha=fade;ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,capY,capR*1.1,0,7);ctx.fill();
+      const g2=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,R*1.3);g2.addColorStop(0,`rgba(255,230,150,${0.8*(1-heat)})`);g2.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(m.x,m.y,R*1.3,0,7);ctx.fill()}
+    // 떨어지는 불티
+    if(t<3){ctx.fillStyle=`rgba(255,${Math.round(200-heat*120)},60,${fade})`;for(let i=0;i<14;i++){const a=i*0.45+m.seed,d=capR*(0.8+0.6*((t*0.5+i*0.13)%1));ctx.globalAlpha=fade*(1-((t*0.5+i*0.13)%1));ctx.beginPath();ctx.arc(m.x+Math.cos(a)*d,capY+Math.abs(Math.sin(a))*d*0.6+((t*60+i*20)%120),3,0,7);ctx.fill()}}
+    ctx.globalAlpha=1;return true})}
+function drawBooms(){drawMush();if(!G||!G.booms||!G.booms.length)return;const now=performance.now();
   G.booms=G.booms.filter(b=>{const f=Math.floor((now-b.t0)/(b.r>60?95:70));if(f>=7)return false;const im=SPR.boom[f];if(!sprOk(im))return true;const S=Math.max(44,b.r*2.9)*(f===0?0.7:1);const H=S*im.naturalHeight/im.naturalWidth;const rr=Math.max(14,b.r)*(0.7+f*0.22);
     if(f<4){ctx.beginPath();ctx.arc(b.x,b.y,rr,0,7);ctx.lineWidth=7;ctx.strokeStyle=`rgba(0,0,0,${0.45-f*0.1})`;ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=`rgba(255,255,255,${0.95-f*0.2})`;ctx.stroke()}
     ctx.globalAlpha=f>=5?0.85:1;ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=10;ctx.drawImage(im,b.x-S/2,b.y-H*0.55,S,H);ctx.shadowBlur=0;ctx.globalAlpha=1;return true})}
@@ -3940,7 +3967,7 @@ function boomFx(e){const W=WEAPONS[e.w]||{r:e.r};const r=e.r;
   if(e.dirt){addDirt(e.x,e.y,r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-e.x,t.y-10-e.y)<r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(r*0.5);i++)G.parts.push({x:e.x,y:e.y,vx:rand(-r*2,r*2),vy:rand(-r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,r/8);sfx('boom');return}
   carve(e.x,e.y,r);addBoomSprite(e.x,e.y,r);G.shake=Math.max(G.shake||0,Math.min(e.w==='nuke'?30:18,r/3));boomSnd(e.w,r);
-  if(e.w==='nuke'){addText(e.x,e.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30;for(let i=0;i<70;i++){const a=rand(Math.PI*1.1,Math.PI*1.9),sp=rand(80,420);G.parts.push({x:e.x+rand(-40,40),y:e.y,vx:Math.cos(a)*sp*0.5,vy:Math.sin(a)*sp,life:rand(1,2),max:2,size:rand(14,30),color:i%2?'rgba(255,170,60,.55)':'rgba(90,80,80,.5)',grav:-40})}}
+  if(e.w==='nuke'){addText(e.x,e.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30;nukeFx(e.x,e.y,r);for(let i=0;i<70;i++){const a=rand(Math.PI*1.1,Math.PI*1.9),sp=rand(80,420);G.parts.push({x:e.x+rand(-40,40),y:e.y,vx:Math.cos(a)*sp*0.5,vy:Math.sin(a)*sp,life:rand(1,2),max:2,size:rand(14,30),color:i%2?'rgba(255,170,60,.55)':'rgba(90,80,80,.5)',grav:-40})}}
   if(e.w==='tri3')G.shake=20;
   const n=Math.min(120,Math.round(r*0.9));for(let i=0;i<n;i++){const a=rand(0,7),s=rand(40,320);G.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:rand(0.4,0.9),max:0.9,size:rand(3,8),color:Math.random()<0.5?'#ffb347':'#ff6b3d',grav:300})}
   for(let i=0;i<14;i++)G.parts.push({x:e.x+rand(-r/2,r/2),y:e.y+rand(-r/2,r/2),vx:rand(-30,30),vy:rand(-60,-20),life:1.2,max:1.2,size:rand(8,16),color:'rgba(80,80,80,.5)',grav:-30});
