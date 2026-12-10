@@ -2056,7 +2056,7 @@ function critMsg(){const m=$('#critMsg');if(!m)return;m.classList.remove('on');v
   try{if(D&&D.set.sound&&window.speechSynthesis){const u=new SpeechSynthesisUtterance('5초!');u.lang='ko-KR';u.rate=1.15;u.pitch=0.8;speechSynthesis.cancel();speechSynthesis.speak(u)}}catch(e){}}
 function myTurnBanner(){const b=$('#turnBanner');if(!b)return;b.classList.add('on');sfx('myturn');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('on'),1500)}
 function updateHud(){if(!G||!G.tanks)return;updateMyStat();const mine=G.cur===G.me;
-  $('#hRound').textContent=(G.teamMode?`팀전 ${G.teamWins[0]}:${G.teamWins[1]} · `:'')+`라운드 ${G.round}/${G.totalRounds} · ${G.cycle}바퀴`;
+  $('#hRound').textContent=(G.teamMode?(G.online?`팀전 ${[...new Set(G.tanks.map(t=>t.team))].sort().map(k=>'ABCDEFGH'[k]+(G.teamWins[k]||0)).join(':')} · `:`팀전 ${G.teamWins[0]}:${G.teamWins[1]} · `):'')+`라운드 ${G.round}/${G.totalRounds} · ${G.cycle}바퀴`;
   const ht=$('#hTurn');ht.classList.toggle('mine',mine&&G.me.alive);
   ht.innerHTML=mine?`내 차례 <b id="hTimer">${Math.ceil(G.timer)}</b>`:`${G.teamMode&&G.cur?(G.cur.team===0?'🔵 ':'🔴 '):''}${escapeHtml(G.cur?G.cur.name:'')} 차례`;
   const w=Math.round(G.wind/WINDMAX*10);$('#hWind').textContent=w===0?'바람 없음':(w<0?'◀'.repeat(Math.min(3,Math.ceil(-w/3.4)))+' 바람 '+(-w):'바람 '+w+' '+'▶'.repeat(Math.min(3,Math.ceil(w/3.4))));
@@ -3354,6 +3354,46 @@ const QUICK=['안녕!','잘했어!','한 판 더!','문제 풀고 올게','준�
 /* ---------- 화면 ---------- */
 const css=`
 .on-col{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+/* 포트리스식 대기실: 위 게임방, 아래 대화·상점, 오른쪽 접속자 */
+.fl-wrap{max-width:1180px}.fl-btns{margin-top:8px;gap:6px}.fl-btns .btn{padding:8px 12px;font-size:14px}
+.fl-set{margin-top:8px;background:rgba(15,27,45,.7);border-radius:12px;padding:8px 12px}.fl-set summary{cursor:pointer;font-weight:800}
+.fl-grid{display:grid;grid-template-columns:1fr 230px;gap:12px;margin-top:10px}.fl-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.fl-panel{background:linear-gradient(180deg,#1b4f7a,#163d62);border:3px solid #2b6d9e;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
+.fl-h{font-weight:900;font-size:17px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e9f6ff}
+.fl-roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:300px;overflow:auto}
+.fl-room{background:#1f5f8f;border:2px solid #3f8cc4;border-radius:12px;padding:7px 10px;cursor:pointer;text-align:left;color:#fff;display:flex;flex-direction:column;gap:5px}
+.fl-room .t{display:flex;gap:8px;align-items:baseline;font-weight:900;font-size:16px;overflow:hidden;white-space:nowrap}.fl-room .no{color:#ffe066;font-family:monospace;font-size:17px}
+.fl-room .fbar{background:linear-gradient(180deg,#ffb020,#f08a00);border:2px solid #ffd77a;border-radius:8px;padding:3px 10px;display:flex;justify-content:space-between;font-weight:900;color:#fff;text-shadow:0 1px 0 #7a3d00;font-size:14px}
+.fl-room.play .fbar{background:linear-gradient(180deg,#5f6b7a,#46505c);border-color:#8895a4}.fl-room .s{font-size:12px;color:#bfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-room:not(.play):hover{border-color:#ffd43b}.fl-room.play{cursor:default;opacity:.85}
+.fl-bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}.fl-bottom .on-chat{height:190px}
+.fl-shop{display:flex;flex-direction:column;gap:5px;max-height:262px;overflow:auto}
+.fl-shop .it{display:flex;align-items:center;gap:6px;background:#1f5f8f;border-radius:9px;padding:5px 8px;font-size:13px}.fl-shop .it b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fl-shop .it .hv{color:#bfe3ff;font-size:12px}
+.fl-shop .it button{border:0;border-radius:8px;background:#2ecc71;color:#fff;font-weight:800;padding:4px 8px;font-size:12px;white-space:nowrap}.fl-shop .it button.no{background:#e67e22}
+.fl-side{max-height:640px;overflow:auto}.fl-users{display:flex;flex-direction:column;gap:6px}
+.fl-user{background:#2560a0;border:2px solid #4b8fd0;border-radius:10px;padding:6px 8px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px}.fl-user.me{border-color:#ffd43b}.fl-user .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl-user .rm{font-size:11px;color:#ffd77a}
+.fl-user .tb{font-size:10.5px;font-weight:900;padding:1px 5px;border-radius:6px;background:var(--tc);color:#fff;text-shadow:0 1px 1px #000;white-space:nowrap}
+.fr-top{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#1b4f7a,#163d62);border:3px solid #2b6d9e;border-radius:14px;padding:8px 12px}
+.fr-no{background:#0f2a45;color:#ffe066;font-family:monospace;font-weight:900;font-size:20px;padding:2px 10px;border-radius:8px}
+.fr-grid{grid-template-columns:1.55fr 1fr}.fr-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.fr-slots{display:flex;flex-direction:column;gap:5px}
+.fr-row{display:grid;grid-template-columns:34px 14px minmax(110px,170px) 1fr;gap:6px;align-items:center;background:#1f5f8f;border:2px solid #2e75aa;border-radius:10px;padding:4px 6px;min-height:42px}
+.fr-row.me{border-color:#ffd43b}.fr-row.empty{background:rgba(15,42,69,.55);border-style:dashed;border-color:#2d5c86}
+.fr-ic{width:34px;height:34px;border-radius:8px;background:#0f2a45;display:flex;align-items:center;justify-content:center;font-size:20px}
+.fr-lamp{width:12px;height:30px;border-radius:6px;background:#56636f;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}.fr-lamp.on{background:linear-gradient(#7dff9b,#1fae4a)}.fr-lamp.host{background:linear-gradient(#ffe066,#f08a00)}
+.fr-nm{min-width:0;font-weight:800;font-size:14px;line-height:1.15;overflow:hidden}.fr-nm .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr-nm .st{font-size:11px;color:#bfe3ff;font-weight:600}
+.fr-nm .on-tag{font-size:10px;padding:0 4px}
+.fr-tb{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.fr-tb button{border:0;border-radius:5px;background:#b8c4cf;color:#4a5866;font-weight:900;font-size:12px;padding:5px 0;cursor:pointer;min-width:0}
+.fr-tb button.sel{background:var(--tc);color:#fff;text-shadow:0 1px 1px #000;box-shadow:0 0 0 2px #fff}
+.fr-tb button:disabled{cursor:default}.fr-tb.off button{opacity:.35}.fr-tb.solo{display:flex;align-items:center;justify-content:center;color:#bfe3ff;font-size:12px}
+.fr-tb .kick{display:none}
+.fr-acts{display:flex;gap:4px;margin-top:3px}.fr-acts button{font-size:11px;padding:1px 6px}
+.fr-teamhelp{margin:-2px 0 6px}
+@media (max-width:640px){.fr-row{grid-template-columns:30px 10px 1fr;}.fr-tb{grid-column:1/-1}}
+@media (min-width:901px){body:has(#cBoard:not(.hidden):not(.fold)) .fl-wrap{max-width:none;margin-left:12px;margin-right:250px}}
+@media (max-width:900px){.fl-grid{grid-template-columns:1fr}.fl-side{max-height:200px}.fl-users{flex-direction:row;flex-wrap:wrap}.fl-user{flex:0 0 auto}}
+@media (max-width:640px){.fl-roomgrid{grid-template-columns:1fr}.fl-bottom{grid-template-columns:1fr}}
 @media (max-width:760px){.on-col{grid-template-columns:1fr}}
 #onBoardWrap{position:fixed;inset:0;background:rgba(5,10,20,.7);z-index:60;display:flex;align-items:center;justify-content:center}#onBoardWrap.hidden{display:none}.on-board{background:#16243d;border-radius:16px;padding:14px;width:min(560px,94vw);max-height:86vh;overflow:auto;color:#fff}.on-board td{padding:4px 6px}
 .on-room{background:#22365a;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -3393,62 +3433,68 @@ const html=`
   <div class="guide"><span class="gnum">4</span>다 적었으면 「온라인 입장」! <small>처음이면 이 이름으로 계정이 새로 만들어지고, 다음부터는 같은 이름·비밀번호로 들어와요.</small></div>
   <div class="sub" id="onMsg" style="margin-top:8px;min-height:20px"></div>
 </div>
-<div id="sOnLobby" class="screen hidden"><div class="wrap">
-  <div class="row" style="justify-content:space-between">
-    <div><h1 style="font-size:28px">스터디 탱크 <span class="on-badge">온라인</span></h1><div class="sub" id="olWho"></div></div>
-    <div style="text-align:right"><div class="goldtag" style="font-size:22px" id="olGold">0G</div><div class="sub" id="olRank"></div></div>
+<div id="sOnLobby" class="screen hidden"><div class="wrap fl-wrap">
+  <div class="fl-top">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div><h1 style="font-size:26px;margin:0">스터디 탱크 <span class="on-badge">온라인</span></h1><div class="sub" id="olWho"></div></div>
+      <div style="text-align:right"><div class="goldtag" style="font-size:22px" id="olGold">0G</div><div class="sub" id="olRank"></div></div>
+    </div>
+    <div class="row fl-btns">
+      <button class="btn green" id="olCreate">＋ 방 만들기</button>
+      <button class="btn orange claimBtn hidden" id="olClaim"></button><button class="btn orange" id="olQuiz">📝 문제 풀고 골드</button><button class="btn" id="olVocab" style="background:#2f7fe0">📘 고1 영단어</button>
+      <button class="btn" id="olUp">🔧 강화</button><button class="btn" id="olMake">✏️ 문제 만들기</button>
+      <button class="btn ghost" id="olTut">❓ 처음 안내</button><button class="btn ghost" id="olOut">나가기</button>
+    </div>
+    <details class="fl-set"><summary>⚙ 문제 데이터 · 내 캐릭터 <span class="sub" id="olSetSum"></span></summary>
+      <div style="margin-top:8px"><b>문제 데이터</b> <span class="sub">방에 들어가면 방장이 고른 문제로 바뀌어요</span><div id="olData" style="margin-top:8px"></div></div>
+      <div style="margin-top:8px"><b>내 캐릭터</b> <span class="sub">대전에서 내가 탈 캐릭터</span><div class="chips" id="olSkin" style="margin-top:6px"></div></div>
+    </details>
   </div>
-  <div class="card" style="margin-top:10px;padding:10px 12px"><b>문제 데이터 (어떤 문제를 풀까요?)</b> <span class="sub">방에 들어가면 방장이 고른 문제로 바뀌어요</span><div id="olData" style="margin-top:8px"></div><div style="margin-top:8px"><b>내 캐릭터</b> <span class="sub">대전에서 내가 탈 캐릭터</span><div class="chips" id="olSkin" style="margin-top:6px"></div></div></div>
-  <div class="row" style="margin-top:10px">
-    <button class="btn big green" id="olCreate">방 만들기</button>
-    <button class="btn orange claimBtn hidden" id="olClaim"></button><button class="btn orange" id="olQuiz">📝 문제 풀고 골드</button><button class="btn" id="olVocab" style="background:#2f7fe0">📘 고1 영단어</button>
-    <button class="btn" id="olShop">🛒 상점</button><button class="btn" id="olUp">🔧 강화</button><button class="btn" id="olMake">✏️ 문제 만들기</button>
-    <button class="btn ghost" id="olTut">❓ 처음 안내</button><button class="btn ghost" id="olOut">나가기</button>
-  </div>
-  <div class="on-col" style="margin-top:14px">
-    <div><h3>방 목록</h3><div id="olRooms" style="display:flex;flex-direction:column;gap:8px"></div></div>
-    <div><h3>채팅 · 접속 <span id="olCount"></span></h3><div class="on-chat" id="olChat"></div>
-      <div class="chips" id="olQuick" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="inp" id="olText" maxlength="120" placeholder="채팅 (고운 말!)"><button class="btn" id="olSend">보내기</button></div>
-      <div class="sub" id="olUsers" style="margin-top:8px"></div></div>
+  <div class="fl-grid">
+    <div class="fl-main">
+      <div class="fl-panel"><div class="fl-h">🎮 게임방 <span class="sub" id="olRoomN"></span></div><div id="olRooms" class="fl-roomgrid"></div></div>
+      <div class="fl-bottom">
+        <div class="fl-panel"><div class="fl-h">💬 대화보기</div><div class="on-chat" id="olChat"></div>
+          <div class="chips" id="olQuick" style="margin-top:6px"></div>
+          <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="inp" id="olText" maxlength="120" placeholder="채팅 (고운 말!)"><button class="btn" id="olSend">보내기</button></div></div>
+        <div class="fl-panel"><div class="fl-h">🛒 상점 <button class="btn" id="olShop" style="padding:4px 10px;font-size:13px">전체 상점 ▶</button></div><div id="olMiniShop" class="fl-shop"></div></div>
+      </div>
+    </div>
+    <div class="fl-panel fl-side"><div class="fl-h">👥 접속 <span class="sub" id="olCount"></span></div><div id="olUsers" class="fl-users"></div></div>
   </div>
 </div></div>
-<div id="sOnRoom" class="screen hidden"><div class="wrap">
-  <div class="row" style="justify-content:space-between"><h2 id="orTitle">방</h2><button class="btn ghost" id="orLeave">방 나가기</button></div>
-  <div class="card">
-    <div class="sub" id="orInfo"></div>
-    <div id="orHostSet" class="hidden" style="margin-top:8px">
-      <div class="row" style="gap:16px;align-items:flex-start">
-        <div><div class="sub">대결 방식</div><div class="chips" id="orMode"></div></div>
-        <div><div class="sub">인원</div><div class="chips" id="orMax"></div></div>
-        <div><div class="sub">라운드</div><div class="chips" id="orRounds"></div></div>
-        <div><div class="sub">턴 시간</div><div class="chips" id="orTurn"></div></div>
+<div id="sOnRoom" class="screen hidden"><div class="wrap fl-wrap">
+  <div class="fr-top"><span class="fr-no" id="orNo">001</span><h2 id="orTitle" style="margin:0;flex:1">방</h2><span class="goldtag" id="orGold" style="font-size:18px">0G</span><button class="btn ghost" id="orLeave">방 나가기</button></div>
+  <div class="fl-grid fr-grid">
+    <div class="fl-main">
+      <div class="fl-panel"><div class="fl-h">👥 자리 <span class="sub" id="orInfo"></span></div>
+        <div class="fr-teamhelp sub" id="orTeamHelp"></div>
+        <div id="orSlots" class="fr-slots"></div></div>
+      <div class="fl-panel"><div class="fl-h">💬 방 채팅</div><div class="on-chat" id="orChat" style="height:150px"></div>
+        <div class="chips" id="orQuick" style="margin-top:6px"></div>
+        <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="inp" id="orText" maxlength="120" placeholder="방 채팅"><button class="btn" id="orSend">보내기</button></div></div>
+    </div>
+    <div class="fr-side">
+      <div class="fl-panel">
+        <div class="go-row" style="margin:0"><button class="go-btn" id="orStart">▶ 게임 시작!</button><button class="go-btn ready" id="orReady">✋ 준비</button></div>
+        <div class="sub" id="orReadyInfo" style="margin-top:6px;text-align:center"></div>
+        <div class="sub" id="orMsg" style="min-height:16px;text-align:center"></div>
+        <div class="row fl-btns" style="justify-content:center"><button class="btn hidden" id="orTeam">팀 바꾸기</button><button class="btn" id="orFill">🤖 빈자리 컴퓨터</button><button class="btn ghost" id="orClear">컴퓨터 빼기</button></div>
       </div>
-      <div class="sub" style="margin-top:8px">맵</div><div class="chips" id="orMap"></div>
-      <div class="sub" style="margin-top:8px">문제 데이터</div><div class="chips" id="orData"></div>
+      <div class="fl-panel hidden" id="orHostSet"><div class="fl-h">⚙ 방 설정 (방장)</div>
+        <div class="sub">대결 방식</div><div class="chips" id="orMode"></div>
+        <div class="sub" style="margin-top:6px">인원</div><div class="chips" id="orMax"></div>
+        <div class="sub" style="margin-top:6px">라운드 · 턴 시간</div><div class="row" style="gap:6px"><div class="chips" id="orRounds"></div><div class="chips" id="orTurn"></div></div>
+        <details style="margin-top:6px"><summary class="sub" style="cursor:pointer">🗺 맵 · 📚 문제 데이터 바꾸기</summary>
+          <div class="sub" style="margin-top:6px">맵</div><div class="chips" id="orMap"></div>
+          <div class="sub" style="margin-top:6px">문제 데이터</div><div class="chips" id="orData"></div></details>
+      </div>
+      <div class="fl-panel"><div class="fl-h">🛒 상점 <button class="btn" id="orShop" style="padding:4px 10px;font-size:13px">전체 상점 ▶</button></div><div id="orMiniShop" class="fl-shop" style="max-height:230px"></div>
+        <div class="row fl-btns" style="margin-top:8px">
+          <button class="btn orange" id="orSupply">📝 보급 (3문제)</button><button class="btn orange claimBtn hidden" id="orClaim"></button><button class="btn orange" id="orQuiz">📝 골드 벌기</button>
+          <button class="btn" id="orUp">🔧 강화</button><button class="btn" id="orVocab" style="background:#2f7fe0">📘 영단어</button><button class="btn ghost" id="orTut">❓ 안내</button></div></div>
     </div>
   </div>
-  <h3>자리</h3><div class="on-slots" id="orSlots"></div>
-  <div class="go-row"><button class="go-btn" id="orStart">▶ 게임 시작!</button><button class="go-btn ready" id="orReady">✋ 준비</button></div>
-  <div class="sub" id="orReadyInfo" style="margin-top:6px;text-align:center"></div>
-  <div class="row" style="margin-top:12px">
-    <button class="btn" id="orTeam">팀 바꾸기</button>
-    <button class="btn" id="orFill">빈자리 컴퓨터로 채우기</button>
-    <button class="btn ghost" id="orClear">컴퓨터 빼기</button>
-    <button class="btn orange" id="orSupply">📝 보급 받기 (3문제)</button>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <button class="btn orange claimBtn hidden" id="orClaim"></button>
-    <button class="btn orange" id="orQuiz">📝 문제 풀고 골드</button>
-    <button class="btn" id="orShop">🛒 상점</button>
-    <button class="btn" id="orUp">🔧 강화</button>
-    <button class="btn" id="orVocab" style="background:#2f7fe0">📘 고1 영단어</button>
-    <button class="btn ghost" id="orTut">❓ 처음 안내</button>
-  </div>
-  <div class="sub" id="orMsg" style="margin-top:8px;min-height:20px"></div>
-  <h3>방 채팅</h3><div class="on-chat" id="orChat" style="height:160px"></div>
-  <div class="chips" id="orQuick" style="margin-top:6px"></div>
-  <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="inp" id="orText" maxlength="120" placeholder="방 채팅"><button class="btn" id="orSend">보내기</button></div>
 </div></div>`;
 document.body.insertAdjacentHTML('beforeend',html);
 $('#singleCard').after($('#onChoose'));$('#bTitleBack2').onclick=()=>showTitle();
@@ -3538,13 +3584,28 @@ function renderLobbyOn(){if(!D)return;fixDataChoice();if($('#olSkin'))renderSkin
   const ri=rankOf(D.honor);
   $('#olWho').innerHTML=`<b>${esc(me)}</b> 님 · ${ON.className?`<span class="on-badge">${esc(ON.className)} 학급 모임방</span>`:'모두의 로비'}`;
   $('#olGold').textContent=D.gold+'G';const T=ON.you&&ON.you.tier;$('#olRank').innerHTML=T?`${tierBadge(T)} `+(T.rank?`${T.of}명 중 ${T.rank}등 · ${T.r}점 · <u>순위표</u>`:`첫 판을 하면 티어가 생겨요 · <u>순위표</u>`):'';void ri;
-  const box=$('#olRooms');box.innerHTML='';
-  if(!ON.rooms.length)box.innerHTML='<div class="sub">아직 방이 없어요. ‘방 만들기’를 눌러 보세요!</div>';
-  ON.rooms.forEach(r=>{const d=document.createElement('div');d.className='on-room';
-    d.innerHTML=`<div><b>${esc(r.name)}</b><div class="sub">${r.mode==='team'?'팀전':'개인전'} · ${MAPNAME[r.map]} · ${DATANAME[r.data]} · 사람 ${r.n}${r.ai?` + 컴퓨터 ${r.ai}`:''} / ${r.max}</div></div>`;
-    const b=document.createElement('button');b.className='btn '+(r.state==='wait'?'green':'ghost');b.textContent=r.state==='wait'?'들어가기':'대전 중';b.disabled=r.state!=='wait';b.onclick=()=>send({t:'join',id:r.id});d.appendChild(b);box.appendChild(d)});
-  $('#olCount').textContent=`(${ON.online.length}명)`;$('#olUsers').textContent='접속: '+ON.online.map(u=>u.name+(u.room?'(방)':'')).join(', ');
+  // 게임방: 포트리스처럼 2줄 카드 — 번호·방 이름 / 대기 중·게임 중 띠 + 인원
+  const box=$('#olRooms');box.innerHTML='';$('#olRoomN').textContent=ON.rooms.length?`${ON.rooms.length}개`:'';
+  if(!ON.rooms.length)box.innerHTML='<div class="sub" style="grid-column:1/-1">아직 방이 없어요. ‘＋ 방 만들기’를 눌러 보세요!</div>';
+  ON.rooms.forEach(r=>{const d=document.createElement('button');const play=r.state!=='wait';d.className='fl-room'+(play?' play':'');
+    d.innerHTML=`<div class="t"><span class="no">${String(r.id).padStart(3,'0')}</span><span>${esc(r.name)}</span></div>
+      <div class="fbar"><span>${play?'⚔ 게임 중':'✋ 대기 중'}</span><span>${r.n+(r.ai||0)} / ${r.max}</span></div>
+      <div class="s">${r.mode==='team'?'팀전':'개인전'} · ${MAPNAME[r.map]||''} · ${DATANAME[r.data]||''}${r.ai?` · 컴퓨터 ${r.ai}`:''}</div>`;
+    d.onclick=()=>{if(!play)send({t:'join',id:r.id})};box.appendChild(d)});
+  // 접속자: 오른쪽 세로 목록 (티어 배지 + 이름, 방에 있으면 표시)
+  $('#olCount').textContent=`${ON.online.length}명`;const ub=$('#olUsers');ub.innerHTML='';
+  ON.online.forEach(u=>{const d=document.createElement('div');d.className='fl-user'+(u.name===ON.name?' me':'');const T=u.tier;
+    d.innerHTML=`${T?`<span class="tb" style="--tc:${T.color}">${esc(T.short||'?')}</span>`:''}<span class="nm">${esc(u.name)}</span>${u.room?'<span class="rm">방</span>':''}`;ub.appendChild(d)});
+  renderMiniShop();
+  const ss=$('#olSetSum');if(ss)ss.textContent=`· ${DATANAME[D.set.data]||''}`;
 }
+// 대기실 작은 상점: 포탄·아이템을 한 줄씩, 바로 사기
+function renderMiniShop(){['#olMiniShop','#orMiniShop'].forEach(renderMiniShopIn)}
+function renderMiniShopIn(sel){const box=$(sel);if(!box||!D)return;box.innerHTML='';
+  const row=(name,have,price,buy)=>{const d=document.createElement('div');d.className='it';const can=D.gold>=price;d.innerHTML=`<b>${name}</b><span class="hv">${have}</span>`;const b=document.createElement('button');b.className=can?'':'no';b.textContent=can?`${price}G`:'골드 부족';
+    b.onclick=()=>{if(D.gold>=price){D.gold-=price;buy();saveNow();sfx('coin');$('#olGold').textContent=D.gold+'G';if($('#orGold'))$('#orGold').textContent=D.gold+'G';renderMiniShop()}else openQuiz({title:'골드 채우기',earn:true})};d.appendChild(b);box.appendChild(d)};
+  WORDER.filter(k=>k!=='basic'&&!WEAPONS[k].hidden&&WEAPONS[k].price).forEach(k=>{const W=WEAPONS[k];row(`${SLOT_IC[k]||'💣'} ${W.name} ×${W.pack}`,`${D.ammo[k]||0}발`,W.price,()=>{D.ammo[k]=(D.ammo[k]||0)+W.pack})});
+  IORDER.forEach(k=>{const I=ITEMS[k];row(`${SLOT_IC[k]||'🧰'} ${I.name}`,`${D.items[k]||0}개`,I.price,()=>{D.items[k]=(D.items[k]||0)+1})})}
 function quick(box,scope){const el=$(box);el.innerHTML='';QUICK.forEach(q=>{const b=document.createElement('button');b.className='chip';b.textContent=q;b.onclick=()=>send({t:'chat',text:q,scope});el.appendChild(b)})}
 quick('#olQuick','lobby');quick('#orQuick','room');
 function chatSend(inp,scope){const v=$(inp).value.trim();if(!v)return;send({t:'chat',text:v,scope});$(inp).value=''}
@@ -3567,38 +3628,52 @@ $('#olOut').onclick=()=>leaveOnline();
 // 상점에서 돌아올 때
 const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(window.ONLINE_MODE&&shopBack==='#sRound'){shopLeftRound();return shBack()}if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
 // 골드 표시 갱신에 온라인 로비도 포함
-const rgv=window.refreshGoldViews;refreshGoldViews=function(){rgv();if(window.ONLINE_MODE&&D)$('#olGold').textContent=D.gold+'G'};
+const rgv=window.refreshGoldViews;refreshGoldViews=function(){rgv();if(window.ONLINE_MODE&&D){$('#olGold').textContent=D.gold+'G';if($('#orGold'))$('#orGold').textContent=D.gold+'G';renderMiniShop()}};
 
 /* ---------- 방 ---------- */
 function inRoomSide(){return ['#sShop','#sUpgrade','#sMake','#sVocab','#sSettings'].some(id=>{const e=$(id);return e&&!e.classList.contains('hidden')})}
 function showRoom(){hideAllScreens();$('#sOnRoom').classList.remove('hidden');setTimeout(()=>{if(ON.room&&!$('#sOnRoom').classList.contains('hidden'))tutMaybe('room')},500)}
 function chipsTo(box,items,cur,cb,enabled){const el=$(box);el.innerHTML='';items.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(String(v)===String(cur)?' on':'');b.textContent=l;b.disabled=!enabled;b.onclick=()=>cb(v);el.appendChild(b)})}
 function renderRoom(){const r=ON.room;if(!r)return;if(r.data&&DATASETS[r.data]&&D&&D.set.data!==r.data){D.set.data=r.data;saveNow()}const host=r.host===ON.you.id;const mine=r.slots.find(s=>s.uid===ON.you.id);
-  $('#orTitle').textContent=`${r.name} (#${r.id})`;
-  $('#orInfo').innerHTML=`${r.mode==='team'?'팀전 (4인 1팀까지)':'개인전'} · 맵 ${MAPNAME[r.map]} · 라운드 ${r.rounds} · 턴 ${r.turn}초 · 문제 ${DATANAME[r.data]} · ${r.slots.length}/${r.max}명`+(r.state==='playing'?' · <b>대전 중</b>':'');
+  $('#orTitle').textContent=r.name;
+  $('#orInfo').innerHTML=`${r.mode==='team'?'팀전 '+teamSplit(r.slots):'개인전'} · 맵 ${MAPNAME[r.map]} · 라운드 ${r.rounds} · 턴 ${r.turn}초 · 문제 ${DATANAME[r.data]} · ${r.slots.length}/${r.max}명`+(r.state==='playing'?' · <b>대전 중</b>':'');
   $('#orHostSet').classList.toggle('hidden',!host||r.state!=='wait');
   if(host){chipsTo('#orMode',[['solo','개인전'],['team','팀전']],r.mode,v=>send({t:'set',mode:v}),true);
-    chipsTo('#orMax',(r.mode==='team'?[2,4,6,8]:[2,3,4,5,6,7,8]).map(n=>[n,r.mode==='team'?`${n/2}:${n/2}`:n+'명']),r.max,v=>send({t:'set',max:v}),true);
+    chipsTo('#orMax',[2,3,4,5,6,7,8].map(n=>[n,n+'명']),r.max,v=>send({t:'set',max:v}),true);
     chipsTo('#orRounds',[[1,'1'],[3,'3'],[5,'5']],r.rounds,v=>send({t:'set',rounds:v}),true);
     chipsTo('#orTurn',[[15,'15초'],[20,'20초'],[30,'30초']],r.turn,v=>send({t:'set',turn:v}),true);
     chipsTo('#orMap',Object.keys(MAPNAME).map(k=>[k,MAPNAME[k]]),r.map,v=>send({t:'set',map:v}),true);
     chipsTo('#orData',Object.keys(DATANAME).filter(k=>dataAllowed(k)).sort((x,y)=>{const o={elem:0,mid:1,high:2,all:3};return o[(DATASETS[x]||{}).grade||'all']-o[(DATASETS[y]||{}).grade||'all']}).map(k=>[k,(DATASETS[k]&&DATASETS[k].grade!=='all'?GRADES[DATASETS[k].grade].split(' ')[1]+' · ':'')+DATANAME[k]]),r.data,v=>send({t:'set',data:v}),true)}
-  const box=$('#orSlots');box.innerHTML='';
-  for(let i=0;i<r.max;i++){const s=r.slots[i];const d=document.createElement('div');
-    if(!s){d.className='on-slot empty';d.textContent='빈자리';box.appendChild(d);continue}
-    d.className='on-slot'+(s.ready||s.uid===r.host?' ready':'')+(r.mode==='team'?' t'+s.team:'');
-    d.innerHTML=`${s.tier&&!s.ai?tierBadge(s.tier)+' ':''}<b>${esc(s.name)}</b>${s.uid===r.host?'<span class="on-tag">방장</span>':''}${s.ai?'<span class="on-tag">컴퓨터</span>':''}${s.away?'<span class="on-tag">연결 끊김</span>':''}
-      <div class="sub">${r.mode==='team'?(s.team===0?'🔵 파랑 팀':'🔴 빨강 팀'):''} ${s.ai?'':s.uid===r.host?'':s.ready?'준비 완료':'기다리는 중'}</div>`;
-    if(host&&!s.ai&&s.uid!==ON.you.id&&r.state==='wait'){const k=document.createElement('button');k.className='chip';k.textContent='내보내기';k.style.marginTop='4px';k.onclick=()=>send({t:'kick',uid:s.uid});d.appendChild(k);const h=document.createElement('button');h.className='chip';h.textContent='👑 방장 넘기기';h.style.margin='4px 0 0 4px';h.onclick=()=>{if(confirm(s.name+' 님에게 방장을 넘길까요?'))send({t:'host',uid:s.uid})};d.appendChild(h)}
+  // 포트리스2식 자리 목록: 아이콘 · 준비등 · 이름 · 팀 막대(A~H)
+  const box=$('#orSlots');box.innerHTML='';const team=r.mode==='team',wait=r.state==='wait';
+  $('#orTeamHelp').innerHTML=team?'팀 글자(A~H)를 눌러 팀을 골라요. 같은 글자끼리 한 팀! 예) 잘하는 친구 1명 vs 2명 팀 → <b>2:1:1:1</b>도 돼요'+(host?' · 방장은 컴퓨터 자리 팀도 바꿀 수 있어요':''):'개인전: 모두가 서로 적이에요. 팀을 나누려면 방장이 ‘팀전’을 고르세요.';
+  for(let i=0;i<Math.max(r.max,r.slots.length);i++){const s=r.slots[i];const d=document.createElement('div');
+    if(!s){d.className='fr-row empty';d.innerHTML='<div class="fr-ic"></div><div class="fr-lamp"></div><div class="fr-nm sub">빈자리</div><div></div>';box.appendChild(d);continue}
+    const isMe=s.uid===ON.you.id&&!s.ai,isHost=s.uid===r.host;d.className='fr-row'+(isMe?' me':'');
+    const lamp=isHost?'host':(s.ai||s.ready?'on':'');
+    d.innerHTML=`<div class="fr-ic">${s.ai?'🤖':isHost?'👑':'🙂'}</div><div class="fr-lamp ${lamp}" title="${isHost?'방장':s.ready?'준비 완료':'기다리는 중'}"></div>
+      <div class="fr-nm"><span class="n">${s.tier&&!s.ai?tierBadge(s.tier)+' ':''}${esc(s.name)}</span><span class="st">${s.ai?'컴퓨터':isHost?'방장':s.ready?'준비 완료':'기다리는 중'}${s.away?' · 연결 끊김':''}</span></div>`;
+    const tb=document.createElement('div');
+    if(team){tb.className='fr-tb';const can=wait&&(isMe||(host&&s.ai));
+      for(let k=0;k<8;k++){const bt=document.createElement('button');bt.textContent='ABCDEFGH'[k];bt.style.setProperty('--tc',OTC[k]);if(s.team===k)bt.className='sel';bt.disabled=!can;bt.title=can?`${'ABCDEFGH'[k]}팀으로`:'';
+        bt.onclick=()=>send(s.ai?{t:'team',team:k,slot:i}:{t:'team',team:k});tb.appendChild(bt)}
+      if(!can)tb.classList.add('off')}
+    else{tb.className='fr-tb solo';tb.textContent='개인전 · 모두가 상대'}
+    d.appendChild(tb);
+    if(host&&!s.ai&&!isMe&&wait){const ac=document.createElement('div');ac.className='fr-acts';const k=document.createElement('button');k.className='chip';k.textContent='내보내기';k.onclick=()=>send({t:'kick',uid:s.uid});const h=document.createElement('button');h.className='chip';h.textContent='👑 방장 넘기기';h.onclick=()=>{if(confirm(s.name+' 님에게 방장을 넘길까요?'))send({t:'host',uid:s.uid})};ac.append(k,h);d.querySelector('.fr-nm').appendChild(ac)}
     box.appendChild(d)}
-  if(r.mode==='team'){[...box.children].sort((a,b)=>(a.classList.contains('t1')?1:0)-(b.classList.contains('t1')?1:0)).forEach(el=>box.appendChild(el))}
+  $('#orNo').textContent=String(r.id).padStart(3,'0');if($('#orGold'))$('#orGold').textContent=D.gold+'G';renderMiniShop();
   const rd=$('#orReady');rd.classList.toggle('hidden',host);rd.textContent=mine&&mine.ready?'✅ 준비 완료 (누르면 취소)':'✋ 준비하기';rd.classList.toggle('done',!!(mine&&mine.ready));{const others=r.slots.filter(s=>!s.ai&&s.uid!==r.host),rn=others.filter(s=>s.ready).length;const ri=$('#orReadyInfo');if(ri)ri.innerHTML=r.state!=='wait'?'':(others.length?`준비 ${rn} / ${others.length}명`+(host?(rn===others.length?' · <b style="color:#5be38a">모두 준비 완료! 시작할 수 있어요</b>':' · 모두 준비하면 시작할 수 있어요'):(mine&&mine.ready?' · 방장이 시작하기를 기다려요':' · 상점·문제 풀기를 마치면 「준비」를 눌러요')):'')}
   $('#orTeam').classList.toggle('hidden',r.mode!=='team');
   ['#orFill','#orClear','#orStart'].forEach(b=>$(b).classList.toggle('hidden',!host));{const others=r.slots.filter(s=>!s.ai&&s.uid!==r.host);const all=others.every(s=>s.ready)&&r.slots.length>=2;$('#orStart').classList.toggle('wait',!all);$('#orStart').textContent=all?'▶ 게임 시작!':(r.slots.length<2?'▶ 게임 시작 (2명 이상 필요)':'▶ 게임 시작 (준비 기다리는 중)')}
   $('#orStart').disabled=r.state!=='wait';$('#orMsg').textContent=r.state==='playing'?'대전 중이에요.':'';
 }
 $('#orReady').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);send({t:'ready',v:!(m&&m.ready)})};
-$('#orTeam').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);send({t:'team',team:m&&m.team===0?1:0})};
+$('#orTeam').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);send({t:'team',team:m?(m.team+1)%8:0})};
+// 팀 A~H: 색과 이름
+const OTC=['#3fa7ff','#ff5a5f','#3ccf6e','#ffd43b','#a77bff','#ff9a2e','#2ee6d6','#ff6fc8'];
+const OTN=k=>`${'ABCDEFGH'[k]||'?'}팀`;const OTI=k=>`<b style="color:${OTC[k]}">${'ABCDEFGH'[k]||'?'}</b>`;
+function teamSplit(sl){const c={};sl.forEach(s=>c[s.team]=(c[s.team]||0)+1);return '('+Object.keys(c).sort().map(k=>`${OTI(+k)}${c[k]}`).join(' : ')+')'}
 $('#orFill').onclick=()=>send({t:'fill_ai'});$('#orClear').onclick=()=>send({t:'clear_ai'});
 $('#orStart').onclick=()=>send({t:'start'});
 $('#orLeave').onclick=()=>send({t:'leave'});
@@ -3651,7 +3726,7 @@ function onRound(info){
   document.body.classList.add('battle');hideAllScreens();$('#hud').classList.remove('hidden');
   cam.z=0.8;cam.x=G.me.x;cam.y=G.me.y-150;G.teleArm=false;mapView=null;$('#bMap').textContent='🗺 전체 맵';
   addText(G.me.x,G.me.y-80,`라운드 ${G.round} · ${MAPS[world.kind].name}`,'#fff',2.4,26);
-  addText(G.me.x,G.me.y-50,G.teamMode?(G.me.team===0?'나는 🔵 파랑 팀':'나는 🔴 빨강 팀'):'내 탱크는 여기!','#bfe2ff',2.4,18);
+  addText(G.me.x,G.me.y-50,G.teamMode?`나는 ${OTN(G.me.team)}`:'내 탱크는 여기!','#bfe2ff',2.4,18);
   if(G.me.shield&&!G.me.isAI&&D.items.startShield>0){D.items.startShield--;saveNow();addText(G.me.x,G.me.y-110,`시작 방어막 켜짐! (남은 ${D.items.startShield}개)`,'#8ff',2.2,18)}
   updateHud();
 }
@@ -3802,7 +3877,7 @@ function onRoundEnd(m){if(!G||!G.online)return;BT.inShop=false;BT.shopNames=[];f
   $('#rdSub').innerHTML=`처치 ${G.me.roundKills} · 받은 골드 <span class="goldtag">${G.roundGoldTotal}G</span><br>지금 골드 <span class="goldtag" id="rdGoldNow">${D.gold}G</span>`;
   let html='<tr><th>골드</th><th class="n"></th></tr>';for(const k in gold)html+=`<tr><td>${k}</td><td class="n goldtag">+${gold[k]}G</td></tr>`;
   html+='<tr><th>순위</th><th class="n">점수</th></tr>';
-  if(G.teamMode){html+=`<tr><td>${TEAMNAME[m.winTeam]} 승리</td><td class="n">${TEAMNAME[0]} ${G.teamWins[0]} : ${G.teamWins[1]} ${TEAMNAME[1]}</td></tr>`;G.tanks.forEach(t=>html+=`<tr><td class="${t===G.me?'me':''}">[${TEAMNAME[t.team]}] ${esc(t.name)}${t.alive?'':' (격파)'}</td><td class="n">처치 ${t.roundKills}</td></tr>`)}
+  if(G.teamMode){const tms=[...new Set(G.tanks.map(t=>t.team))].sort();html+=`<tr><td>${OTI(m.winTeam)}팀 승리</td><td class="n">${tms.map(k=>`${OTI(k)} ${G.teamWins[k]||0}`).join(' : ')}</td></tr>`;G.tanks.forEach(t=>html+=`<tr><td class="${t===G.me?'me':''}">[${OTI(t.team)}] ${esc(t.name)}${t.alive?'':' (격파)'}</td><td class="n">처치 ${t.roundKills}</td></tr>`)}
   else G.tanks.slice().sort((a,b)=>a.rank-b.rank).forEach(t=>html+=`<tr><td class="${t===G.me?'me':''}">${t.rank}. ${esc(t.name)}</td><td class="n">+${n-t.rank}점 (합계 ${t.p.points})</td></tr>`);
   $('#rdTable').innerHTML=html;
   const db=$('#rdDouble');db.disabled=G.roundGoldTotal<=0;db.textContent=`📝 2문제 맞히고 보상 2배 (+${G.roundGoldTotal}G)`;db.classList.toggle('hidden',!!BT.eng);
@@ -3813,16 +3888,16 @@ function onRoundEnd(m){if(!G||!G.online)return;BT.inShop=false;BT.shopNames=[];f
 function onMatchEnd(m){if(!G||!G.online)return;G.state='over';if(typeof QZ!=='undefined'&&QZ)closeQuiz();
   const st=m.standings;const mine=st.findIndex(s=>s.uid===ON.you.id);let my=mine+1;const n=st.length;
   let honor=my===1?30:my===2?12:my===3?4:0;if(my===n&&n>1)honor=-8;
-  const myTeam=G.me.team;if(G.teamMode){const w=m.teamWins[0]===m.teamWins[1]?-1:(m.teamWins[0]>m.teamWins[1]?0:1);my=w===myTeam?1:2;honor=w===myTeam?25:w===-1?8:-5}
+  const myTeam=G.me.team;let w=-1;if(G.teamMode){const tms=[...new Set(st.map(p=>p.team))],tw=k=>m.teamWins[k]||0,best=Math.max(...tms.map(tw)),tops=tms.filter(k=>tw(k)===best);w=tops.length===1?tops[0]:(tops.includes(myTeam)?-1:-2);my=w===myTeam?1:2;honor=w===myTeam?25:w===-1?8:-5}
   D.honor=Math.max(0,D.honor+honor);if(D.stats.beat===undefined)D.stats.beat=D.stats.wins;
-  const w0=m.teamWins[0]===m.teamWins[1];const beat=G.teamMode?(w0?0.5:(my===1?1:0)):(n>1?(n-my)/(n-1):0);
+  const w0=w===-1;const beat=G.teamMode?(w0?0.5:(my===1?1:0)):(n>1?(n-my)/(n-1):0);
   D.stats.games++;if(my===1)D.stats.wins++;D.stats.beat+=beat;D.stats.kills+=(st[mine]||{}).kills||0;saveNow();
   const RT=(m.ratings||{})[ON.you.id];const before=RT?RT.before:ON.you.tier||{name:'첫 판 전',color:'#9aa3ad',r:0},after=RT?RT.after:before;if(RT)ON.you.tier=after;
-  $('#fnRank').textContent=G.teamMode?(m.teamWins[0]===m.teamWins[1]?'무승부':(my===1?'팀 승리!':'팀 패배')):my+'등';
+  $('#fnRank').textContent=G.teamMode?(w0?'무승부':(my===1?'팀 승리!':'팀 패배')):my+'등';
   const chg=after.name!==before.name;const up=(after.tier||0)*4+(after.div||0)>(before.tier||0)*4+(before.div||0);
   $('#fnSub').innerHTML=`티어 ${tierBadge(after)}`+(chg?` (${before.name} → ${after.name})`:'')+`<br>최종 점수 ${before.r} → <b>${after.r}</b> (${RT&&RT.d>=0?'+':''}${RT?RT.d:0}) = 승률 점수 ${after.winPt} (승률 ${after.wr}% × 배점 ${after.weight}) + 플레이 점수 ${after.playPt}`+(after.rank?`<br>전체 ${after.of}명 중 ${after.rank}등 (상위 ${after.top}%)`:'')+`<br>이번 경기 골드 <span class="goldtag">${G.matchGold}G</span>`+(chg?(before.name==='첫 판 전'?`<br><span class="badge">첫 티어! ${after.name}</span>`:`<br><span class="badge">${up?'티어 상승!':'티어 하락…'} ${after.name}</span>`):'');
   let html='<tr><th>순위</th><th class="n">점수</th><th class="n">처치</th><th class="n">준 피해</th></tr>';
-  st.forEach((p,i)=>html+=`<tr><td class="${p.uid===ON.you.id?'me':''}">${i+1}. ${G.teamMode?(p.team===0?'🔵 ':'🔴 '):''}${esc(p.name)}${p.ai&&p.uid?' (컴퓨터가 대신)':''}</td><td class="n">${p.points}</td><td class="n">${p.kills}</td><td class="n">${p.dmg}</td></tr>`);
+  st.forEach((p,i)=>html+=`<tr><td class="${p.uid===ON.you.id?'me':''}">${i+1}. ${G.teamMode?`[${OTI(p.team)}] `:''}${esc(p.name)}${p.ai&&p.uid?' (컴퓨터가 대신)':''}</td><td class="n">${p.points}</td><td class="n">${p.kills}</td><td class="n">${p.dmg}</td></tr>`);
   $('#fnTable').innerHTML=html;$('#hud').classList.add('hidden');showScreen('#sFinal');$('#fnLobby').textContent='방으로 돌아가기';if(BT.eng&&D.lockGold>0){$('#fnSub').innerHTML+=`<br>🔒 보관 중인 보상 <span class="goldtag">${D.lockGold}G</span> — 영단어 ${ENG_CLAIM}문제를 맞히면 받아요`;updClaim();setTimeout(claimLocked,900)}
 }
 function backToRoom(){G=null;document.body.classList.remove('battle');$('#hud').classList.add('hidden');$('#fnLobby').textContent='로비로';if(ON.room){showRoom();renderRoom()}else showOnLobby()}

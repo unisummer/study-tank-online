@@ -2,7 +2,7 @@
 // 서버가 차례·바람·발사 결과·라운드 보상을 정하고, 휴대폰은 결과를 받아 보여 준다.
 const E = require('./engine');
 
-const TEAMCOL = [['#3fa7ff', '#5cc8ff', '#2f7fe0', '#8fd3ff'], ['#ff5a5f', '#ff8a5c', '#e0434f', '#ff9fb0']];
+const TEAMCOL = [['#3fa7ff', '#5cc8ff', '#2f7fe0', '#8fd3ff'], ['#ff5a5f', '#ff8a5c', '#e0434f', '#ff9fb0'], ['#3ccf6e', '#7be08f', '#28a957', '#a4efb5'], ['#ffd43b', '#ffe066', '#f0b400', '#fff0a0'], ['#a77bff', '#c4a3ff', '#8a5ae0', '#d9c7ff'], ['#ff9a2e', '#ffb766', '#e07a10', '#ffcf99'], ['#2ee6d6', '#7ff0e6', '#1bb8aa', '#b5f7f1'], ['#ff6fc8', '#ff9ad9', '#e04aa8', '#ffc3e8']];
 const COLORS = ['#3fa7ff', '#ff5a5f', '#ffb400', '#b06bff', '#2ecc71', '#ff8fd0', '#ff7f27', '#bfbfbf'];
 const AI_AMMO = () => ({ scatter: 1, mid: 1, multi: 1, homing: 1, gasS: 1, big: 1, dig: 1, mirv: 1, roller: 1, [E.SUPER[Math.floor(Math.random() * E.SUPER.length)]]: 1 });
 const INTER_MAX = 90000;   // 라운드 사이 최대 대기(상점 이용 중일 때)
@@ -15,12 +15,12 @@ class Battle {
   constructor(room, io) {
     this.room = room; this.io = io;   // io: {bc(obj), to(uid,obj), online(uid)}
     this.teamMode = room.mode === 'team';
-    const tc = [0, 0];
+    const tc = [0, 0, 0, 0, 0, 0, 0, 0];
     this.players = room.slots.map((s, i) => ({
       uid: s.uid || 0, name: s.name, ai: !!s.ai, team: this.teamMode ? s.team : i,
       color: this.teamMode ? TEAMCOL[s.team][tc[s.team]++ % 4] : COLORS[i % 8], points: 0, kills: 0, dmg: 0, away: 0, aiSkin: Math.random() < 0.5 ? 'tank' : ['u_sky','u_peach','u_lav','u_candy','u_snow','u_night','u_fire','u_lemon'][Math.floor(Math.random() * 8)],
     }));
-    this.round = 0; this.total = room.rounds; this.teamWins = [0, 0]; this.turnSec = room.turn || 20;
+    this.round = 0; this.total = room.rounds; this.teamWins = [0, 0, 0, 0, 0, 0, 0, 0]; this.turnSec = room.turn || 20;
     this.state = 'start'; this.timers = new Set(); this.next = new Set();
     this.later(() => this.startRound(), 1200);
   }
@@ -42,11 +42,11 @@ class Battle {
     this.world = E.genWorld(this.seed, this.mapArg, n);
     let spawns = E.pickSpawns(this.world, n, this.world.R);
     if (this.teamMode) {
-      const sorted = spawns.slice().sort((a, b) => a.x - b.x); const half = Math.ceil(n / 2);
-      let left = sorted.slice(0, n - Math.floor(n / 2)), right = sorted.slice(n - Math.floor(n / 2));
-      if (Math.random() < 0.5) [left, right] = [right, left];
-      const ia = [0, 0]; spawns = this.players.map(p => (p.team === 0 ? left : right)[ia[p.team]++] || sorted[0]);
-      void half;
+      // 팀마다 붙어 있는 자리를 준다 (팀 순서는 매 라운드 무작위)
+      const sorted = spawns.slice().sort((a, b) => a.x - b.x);
+      const teams = [...new Set(this.players.map(p => p.team))].sort(() => Math.random() - 0.5);
+      const block = {}; let k = 0; for (const tm of teams) { const cnt = this.players.filter(p => p.team === tm).length; block[tm] = sorted.slice(k, k + cnt); k += cnt; }
+      const ia = {}; spawns = this.players.map(p => block[p.team][ia[p.team] = (ia[p.team] || 0), ia[p.team]++] || sorted[0]);
     }
     this.tanks = this.players.map((p, i) => {
       const lo = p.ai ? {} : this.loadout(p.uid); const up = lo.up || {};
@@ -188,7 +188,8 @@ class Battle {
     const order = alive.concat(dead); const bonus = {};
     if (this.teamMode) {
       const hpOf = tm => this.tanks.filter(t => t.team === tm && t.alive).reduce((a, t) => a + t.hp, 0);
-      winTeam = hpOf(0) === hpOf(1) ? (Math.random() < 0.5 ? 0 : 1) : (hpOf(0) > hpOf(1) ? 0 : 1);
+      // 살아남은 팀 중 체력 합이 가장 많은 팀이 승리 (같으면 무작위)
+      const tl = [...new Set(this.tanks.map(t => t.team))].map(tm => ({ tm, hp: hpOf(tm) + Math.random() * 0.1 })).sort((a, b) => b.hp - a.hp); winTeam = tl[0].tm;
       this.teamWins[winTeam]++;
       for (const t of this.tanks) { t.rank = t.team === winTeam ? 1 : 2; if (t.team === winTeam) this.players[t.i].points += 2; if (!t.isAI) { const en = this.weight(this.tanks.filter(o => o.team !== t.team)); bonus[t.i] = t.team === winTeam ? { [`팀 승리 (상대 ${this.fmt(en)}대)`]: Math.round(RW.teamWinPerEnemy * en) } : { [`팀 패배 위로 (상대 ${this.fmt(en)}대)`]: Math.round(RW.teamLosePerEnemy * en) }; if (t.alive) bonus[t.i]['끝까지 생존'] = RW.aliveBonus; } }
     } else {

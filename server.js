@@ -142,7 +142,7 @@ function classBoardMsg(code, uid) { const b = RT.classBoard(code, 0); const me =
 function sendClassBoards(ch) { if (!ch || !ch.startsWith('class:')) return; const code = ch.slice(6); for (const [c, i] of conns) if (i.channel === ch) S(c, classBoardMsg(code, i.uid)); }
 function bcChannel(ch, o, exceptRoom) { const s = JSON.stringify(o); for (const [c, i] of conns) if (i.channel === ch && (!exceptRoom || !i.room)) c.send(s); }
 function bcRoom(r, o) { const s = JSON.stringify(o); for (const [c, i] of conns) if (i.room === r.id) c.send(s); }
-function onlineList(ch) { const seen = new Map(); for (const i of conns.values()) if (ch === undefined || i.channel === ch) seen.set(i.uid, { name: i.name, room: i.room || null, channel: i.channel }); return [...seen.values()]; }
+function onlineList(ch) { const seen = new Map(); for (const i of conns.values()) if (ch === undefined || i.channel === ch) { let t = null; try { const T = RT.tierOf(i.uid); t = T && T.short ? { short: T.short, color: T.color } : null; } catch (e) {} seen.set(i.uid, { name: i.name, room: i.room || null, channel: i.channel, tier: t }); } return [...seen.values()]; }
 const MAPS = ['random', 'hills', 'sky', 'canyon', 'towers', 'scorched', 'donuts', 'sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland'];
 const DATAS = ['phon', 'pos', 'roma', 'add1', 'add2', 'sub1', 'gugu', 'div1', 'free', 'eng'];
 // 문제 범위: 초등·중등·고등 — 선생님 화면에서 전체 공간과 반마다 보이는 학년을 정함
@@ -162,6 +162,7 @@ function pushLobby(ch) { bcChannel(ch, { t: 'rooms', rooms: lobbyView(ch), onlin
 function pushRoom(r) { bcRoom(r, { t: 'room', room: roomView(r) }); pushLobby(r.channel); }
 function teamCount(r, tm) { return r.slots.filter(s => s.team === tm).length; }
 function pickTeam(r) { if (r.mode !== 'team') return 0; return teamCount(r, 0) <= teamCount(r, 1) ? 0 : 1; }
+const NTEAM = 8; // 팀 A~H (포트리스처럼 2:1:1:1 같은 구성도 가능)
 function leaveRoom(info, quiet) {
   const r = ROOMS.get(info.room); info.room = null; if (!r) return;
   const i = r.slots.findIndex(s => s.uid === info.uid); if (i >= 0) r.slots.splice(i, 1);
@@ -193,7 +194,6 @@ function onMsg(c, info, raw) {
         name: clean(m.name).slice(0, 20) || `${info.name}의 방`, max: Math.min(8, Math.max(2, +m.max || 4)), mode: m.mode === 'team' ? 'team' : 'solo',
         map: MAPS.includes(m.map) ? m.map : 'random', rounds: [1, 3, 5].includes(+m.rounds) ? +m.rounds : 3, data: dataOk(info.channel, m.data) ? m.data : firstData(info.channel),
         turn: [15, 20, 30].includes(+m.turn) ? +m.turn : 20, slots: [] };
-      if (nr.mode === 'team' && nr.max % 2) nr.max++;
       nr.slots.push({ uid: info.uid, name: info.name, team: 0, ready: false });
       ROOMS.set(id, nr); info.room = id; pushRoom(nr); return;
     }
@@ -208,15 +208,18 @@ function onMsg(c, info, raw) {
     }
     case 'leave': if (r) { leaveRoom(info); S(c, { t: 'left' }); S(c, { t: 'rooms', rooms: lobbyView(info.channel), online: onlineList(info.channel) }); } return;
     case 'ready': if (r && r.state === 'wait') { const s = r.slots.find(s => s.uid === info.uid); if (s) { s.ready = !!m.v; pushRoom(r); } } return;
-    case 'team': if (r && r.state === 'wait' && r.mode === 'team') { const s = r.slots.find(s => s.uid === info.uid); const tm = m.team ? 1 : 0; if (s && s.team !== tm && teamCount(r, tm) < r.max / 2) { s.team = tm; s.ready = false; pushRoom(r); } } return;
+    case 'team': if (r && r.state === 'wait' && r.mode === 'team') { const tm = Math.max(0, Math.min(NTEAM - 1, m.team | 0)); let s = r.slots.find(s => s.uid === info.uid);
+      // 방장은 컴퓨터 자리(slot 번호)의 팀도 바꿀 수 있다
+      if (m.slot !== undefined && r.host === info.uid) { const o = r.slots[m.slot | 0]; if (o && (o.ai || o.uid === info.uid)) s = o; }
+      if (s && s.team !== tm) { s.team = tm; if (!s.ai) s.ready = false; pushRoom(r); } } return;
     case 'set': {   // 방장만 설정 변경
       if (!r || r.host !== info.uid || r.state !== 'wait') return;
       if (m.map && MAPS.includes(m.map)) r.map = m.map;
       if (m.data && dataOk(r.channel, m.data)) r.data = m.data;
       if ([1, 3, 5].includes(+m.rounds)) r.rounds = +m.rounds;
       if ([15, 20, 30].includes(+m.turn)) r.turn = +m.turn;
-      if (m.mode === 'solo' || m.mode === 'team') { r.mode = m.mode; if (r.mode === 'team') { if (r.max % 2) r.max++; r.slots.forEach((s, i) => s.team = i % 2); } else r.slots.forEach(s => s.team = 0); }
-      if (+m.max >= 2 && +m.max <= 8) { let mx = +m.max; if (r.mode === 'team' && mx % 2) mx++; if (mx >= r.slots.filter(s => !s.ai).length) { r.max = mx; while (r.slots.length > r.max) { const ai = r.slots.findIndex(s => s.ai); if (ai < 0) break; r.slots.splice(ai, 1); } } }
+      if (m.mode === 'solo' || m.mode === 'team') { r.mode = m.mode; if (r.mode === 'team') { r.slots.forEach((s, i) => s.team = i % 2); } else r.slots.forEach(s => s.team = 0); }
+      if (+m.max >= 2 && +m.max <= 8) { let mx = +m.max; if (mx >= r.slots.filter(s => !s.ai).length) { r.max = mx; while (r.slots.length > r.max) { const ai = r.slots.findIndex(s => s.ai); if (ai < 0) break; r.slots.splice(ai, 1); } } }
       r.slots.forEach(s => { if (!s.ai) s.ready = s.uid === r.host ? s.ready : false; });
       pushRoom(r); return;
     }
@@ -233,7 +236,7 @@ function onMsg(c, info, raw) {
       const humans = r.slots.filter(s => !s.ai);
       if (r.slots.length < 2) return S(c, { t: 'err', text: '2명 이상이어야 시작할 수 있어요. (컴퓨터로 채우기)' });
       if (humans.some(s => s.uid !== r.host && !s.ready)) return S(c, { t: 'err', text: '모두 준비해야 시작할 수 있어요.' });
-      if (r.mode === 'team' && (teamCount(r, 0) === 0 || teamCount(r, 1) === 0)) return S(c, { t: 'err', text: '두 팀 모두 한 명 이상 있어야 해요.' });
+      if (r.mode === 'team' && new Set(r.slots.map(s => s.team)).size < 2) return S(c, { t: 'err', text: '팀이 두 개 이상 있어야 해요. 팀 글자(A~H)를 서로 다르게 골라 주세요.' });
       r.state = 'playing'; r.seed = crypto.randomInt(1e9);
       pushRoom(r);
       bcRoom(r, { t: 'start', room: roomView(r) });

@@ -61,7 +61,7 @@ function makeRatings(store) {
     const n = st.length;
     for (const p of humans) {
       let beat;
-      if (teamMode) beat = teamWins[0] === teamWins[1] ? 0.5 : (teamWins[p.team] > teamWins[1 - p.team] ? 1 : 0);
+      if (teamMode) { const ts = [...new Set(st.map(o => o.team))], mine = teamWins[p.team] || 0, others = ts.filter(t => t !== p.team); beat = others.length ? others.reduce((a, t) => a + ((teamWins[t] || 0) < mine ? 1 : (teamWins[t] || 0) === mine ? 0.5 : 0), 0) / others.length : 0.5; }
       else { const lower = st.filter(o => o.points < p.points).length, same = st.filter(o => o !== p && o.points === p.points).length; beat = n > 1 ? (lower + same / 2) / (n - 1) : 0; }
       const v = get(p.uid, p.name); v.n = p.name; if (v.b === undefined) v.b = v.w | 0; v.g++; v.b += beat; if (beat >= 1) v.w++;
       const m = matchPlayScore(beat, p.dmg, p.kills, p.gold); p.play = m;
