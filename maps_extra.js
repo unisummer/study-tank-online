@@ -49,7 +49,9 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
       for (let x = Math.floor(x0 - 40); x < x1 + 40; x++) { const t = (x - x0) / w; const edge = Math.min(1, Math.min(t, 1 - t) * 6 + 0.15); if (edge <= 0.05) continue;
         const y0 = top + noise(x, 0) + (1 - edge) * 260, y1 = bot + noise(x, 2) * 0.6 - (1 - edge) * 120; if (y1 > y0) col(x, y0, y1, 1); }
       // 동굴 구멍
-      const holes = 3 + Math.floor(R() * 4); for (let h = 0; h < holes; h++) ellipse(rand(x0 + 60, x1 - 60), rand(top + 110, bot - 70), rand(40, 90), rand(28, 55), 0);
+      // 동굴 구멍 — 위쪽 땅까지 비스듬한 통로로 이어 둠(갇힌 구멍이 아니라 들어가고 나올 수 있게)
+      const holes = 3 + Math.floor(R() * 4); for (let h = 0; h < holes; h++) { const hx = rand(x0 + 60, x1 - 60), hy = rand(top + 110, bot - 70), rx = rand(40, 90), ry = rand(28, 55); ellipse(hx, hy, rx, ry, 0);
+        const dx = rand(-1, 1) * 80, len = hy - top + 60, st = Math.max(8, Math.ceil(len / 8)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(hx + dx * q, hy - q * len, ry * 0.75 * (1 - q * 0.3), 14, 0); } }
     }
     // 떠 있는 바위
     const k = Math.round(WW / 700); for (let i = 0; i < k; i++) ellipse(rand(80, WW - 80), WH * rand(0.14, 0.32), rand(50, 110), rand(14, 26), 1);
@@ -66,14 +68,44 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
     // 천장과 바닥을 잇는 큰 기둥 몇 개
     const pc = 1 + Math.floor(WW / 1600); for (let i = 0; i < pc; i++) { const x = (i + 0.5) / pc * WW + rand(-120, 120), w = rand(40, 70); for (let xx = Math.ceil(x - w); xx <= x + w; xx++) col(xx, ceil(xx), floor(xx), 1); ellipse(x, (ceil(x) + floor(x)) / 2, w * 0.7, rand(50, 90), 0); }
     const fk = Math.round(WW / 600); for (let i = 0; i < fk; i++) ellipse(rand(100, WW - 100), WH * rand(0.4, 0.58), rand(60, 130), rand(16, 28), 1);
+    // 천장 곳곳에 큰 구멍(하늘 창) — 완전히 막힌 동굴이 아니라 위로도 쏠 수 있게 (12/10)
+    const sk = 2 + Math.round(WW / 1800); for (let i = 0; i < sk; i++) { const ox = (i + 0.5) / sk * WW + rand(-140, 140), ow = rand(110, 170);
+      for (let xx = Math.ceil(ox - ow); xx <= ox + ow; xx++) { const d = Math.abs(xx - ox) / ow; col(xx, 0, ceil(xx) + 40 + 30 * (1 - d * d), 0); } }
     // 시작 자리: 바닥 위 (천장 위가 아니라 동굴 안)
     for (let i = 0; i < 24; i++) { const x = Math.round((i + 0.5) / 24 * WW); valleys.push({ x, y: -1 }); }
+  } else if (kind === 'wland') {
+    // 웜즈 대지: 바다 위에 하나로 이어진 큰 땅. 뾰족한 봉우리, 옆으로 튀어나온 턱(오버행), 양쪽이 뚫린 굴, 봉우리 사이 철제 다리
+    // 위는 늘 열려 있고(천장 없음), 굴은 양 끝이 바깥과 이어져 막힌 곳이 적게
+    const L = WW * rand(0.05, 0.09), Rx = WW * (1 - rand(0.05, 0.09)), ph = [rand(0, 6), rand(0, 6), rand(0, 6), rand(0, 6)];
+    const nPk = Math.max(3, Math.round((Rx - L) / 620)), pk = [];
+    for (let i = 0; i < nPk; i++) pk.push({ x: L + (Rx - L) * (i + 0.5) / nPk + rand(-70, 70), top: WH * rand(0.2, 0.36), w: rand(95, 170) });
+    const base = x => WH * 0.6 + Math.sin(x / 230 + ph[0]) * 40 + Math.sin(x / 71 + ph[1]) * 14;
+    const surf = x => { let y = base(x); for (const p of pk) { const t = (x - p.x) / p.w; y = Math.min(y, base(x) - (base(x) - p.top) * Math.exp(-t * t)); }
+      const e = Math.min(1, Math.min(x - L, Rx - x) / 160); return y + (1 - Math.max(0, e)) * 300 + Math.sin(x / 23 + ph[2]) * 5; };
+    const bot = x => WH * 0.9 + Math.sin(x / 120 + ph[3]) * 25;
+    for (let x = Math.floor(L - 40); x < Rx + 40; x++) { const y0 = surf(x), y1 = bot(x); if (y1 > y0 + 10) col(x, y0, y1, 1); }
+    // 봉우리 옆구리를 파서 오버행을 만들고, 반대쪽엔 옆으로 튀어나온 턱
+    for (const p of pk) { const sd = R() < 0.5 ? -1 : 1, my = (p.top + base(p.x)) / 2;
+      ellipse(p.x + sd * p.w * 1.15, my + rand(10, 50), rand(70, 110), rand(45, 70), 0);
+      ellipse(p.x - sd * p.w * 0.95, p.top + rand(70, 130), rand(70, 120), rand(13, 20), 1); }
+    // 양 끝이 바깥과 이어진 굴(아치) 두세 개
+    const nt = 2 + Math.floor(R() * 2);
+    for (let i = 0; i < nt; i++) { const xa = rand(L + 120, Rx - 520), xb = xa + rand(260, 460), dep = rand(70, 130), r = rand(26, 36);
+      for (let x = xa; x <= xb; x += 10) { const t = (x - xa) / (xb - xa); const yy = (surf(xa) + 12) * (1 - t) + (surf(xb) + 12) * t + Math.sin(t * Math.PI) * dep; ellipse(x, yy, r, r * 0.85, 0); } }
+    // 이웃한 두 봉우리 사이 철제 다리 하나
+    if (pk.length >= 2) { const i = Math.floor(R() * (pk.length - 1)), a = pk[i], b = pk[i + 1], y = Math.max(a.top, b.top) + rand(40, 90);
+      for (let x = Math.ceil(a.x); x <= b.x; x++) col(x, y, y + 11, 2); }
+    // 하늘에 떠 있는 작은 바위
+    const k = Math.round(WW / 900); for (let i = 0; i < k; i++) ellipse(rand(80, WW - 80), WH * rand(0.1, 0.2), rand(40, 80), rand(12, 20), 1);
   } else if (kind === 'cheese') {
     // 치즈 섬: 구멍 숭숭 뚫린 커다란 치즈 덩어리들, 아래는 물
     const blocks = 2 + Math.floor(WW / 1500);
     for (let b = 0; b < blocks; b++) { const w = WW / blocks * rand(0.62, 0.8), x0 = (b + 0.5) * WW / blocks - w / 2, top = WH * rand(0.34, 0.52), bot = WH * rand(0.78, 0.88), slope = rand(-0.12, 0.12);
       for (let x = Math.floor(x0); x < x0 + w; x++) { const y0 = top + (x - x0) * slope; col(x, y0, bot, 1); }
-      const holes = Math.round(w * (bot - top) / 9000); for (let h = 0; h < holes; h++) { const r = rand(16, 54); ellipse(rand(x0 + r, x0 + w - r), rand(top + r + 10, bot - r), r, r, 0); } }
+      // 구멍 — 큰 구멍은 위나 옆 구멍과 이어지도록 짧은 통로를 뚫음(완전히 갇힌 방이 없게)
+      const holes = Math.round(w * (bot - top) / 9000), hs = []; for (let h = 0; h < holes; h++) { const r = rand(16, 54), hx = rand(x0 + r, x0 + w - r), hy = rand(top + r + 10, bot - r); ellipse(hx, hy, r, r, 0); hs.push({ hx, hy, r }); }
+      hs.sort((a, b) => a.hy - b.hy); for (let i = 0; i < hs.length; i++) { const h = hs[i]; if (h.r < 30) continue; let up = null, bd = 1e9; for (let j = 0; j < i; j++) { const o = hs[j]; const d = Math.hypot(o.hx - h.hx, o.hy - h.hy); if (d < bd) { bd = d; up = o; } }
+        const tx = up && bd < 220 ? up.hx : h.hx, ty = up && bd < 220 ? up.hy : top + (h.hx - x0) * slope - 10; const st = Math.max(6, Math.ceil(Math.hypot(tx - h.hx, ty - h.hy) / 7)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(h.hx + (tx - h.hx) * q, h.hy + (ty - h.hy) * q, 15, 15, 0); } } }
   }
   void cl; void valleys;
 }

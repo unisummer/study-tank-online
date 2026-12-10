@@ -124,6 +124,12 @@ label.f .gnum{width:22px;height:22px;font-size:13px;margin-right:6px;vertical-al
 #turnBar.low .tb-lab{background:#d63031;animation:tbPulse .5s infinite alternate}
 @keyframes tbPulse{from{transform:scale(1)}to{transform:scale(1.12)}}
 #turnBanner{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:40;pointer-events:none;background:linear-gradient(180deg,#3fa7ff,#2b6de8);border:4px solid #ffd43b;border-radius:22px;padding:14px 30px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5);transition:all .25s}
+#bigTimer{position:fixed;left:12px;bottom:96px;z-index:30;pointer-events:none;min-width:74px;padding:4px 10px 6px;background:rgba(10,18,32,.88);border:3px solid #ffd43b;border-radius:12px;text-align:center;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#bigTimer b{display:block;font-size:40px;line-height:1.05;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #000}#bigTimer span{display:block;font-size:11px;font-weight:800;color:#cfd9ea;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bigTimer.low b{color:#ff4d4d;animation:btBlink .5s steps(2) infinite}#bigTimer.low.mine{border-color:#ff4d4d!important;box-shadow:0 0 18px rgba(255,60,60,.8)}@keyframes btBlink{50%{opacity:.35}}
+#critMsg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.5);opacity:0;z-index:41;pointer-events:none;font-size:40px;font-weight:900;color:#fff;background:#d63031;border:4px solid #ffd43b;border-radius:18px;padding:10px 26px;box-shadow:0 10px 40px rgba(0,0,0,.55);text-shadow:0 3px 0 #000;transition:opacity .15s,transform .15s}
+#critMsg.on{opacity:1;transform:translate(-50%,-50%) scale(1);animation:critShake .35s 2}@keyframes critShake{25%{margin-left:-8px}75%{margin-left:8px}}
+@media (max-width:820px){#bigTimer{bottom:84px;min-width:62px}#bigTimer b{font-size:32px}#critMsg{font-size:28px}}
 #otherBanner{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.8);opacity:0;z-index:39;pointer-events:none;background:rgba(15,25,45,.88);border:3px solid #ff9f43;border-radius:16px;padding:8px 22px;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #000;transition:opacity .2s,transform .2s;white-space:nowrap}
 #otherBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#otherBanner small{display:block;font-size:13px;color:#ffd08a;font-weight:700}
 #turnBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -190,6 +196,8 @@ table.res .n{text-align:right}
 
 <!-- 전투 화면 HUD -->
 <div id="otherBanner"></div>
+<div id="bigTimer" class="hidden"><b id="btNum">20</b><span id="btWho"></span></div>
+<div id="critMsg">⏰ 5초 남았어요!</div>
 <div id="turnBanner"><b>🎯 내 차례!</b><span id="tbSub">이동 · 아이템 · 발사</span></div>
 <div id="hud" class="hidden">
   <div class="top">
@@ -764,6 +772,8 @@ function musicUpdate(){const want=!!(AC&&G&&G.tanks&&D&&D.set.sound&&D.set.music
 document.addEventListener('visibilitychange',()=>{try{musicUpdate()}catch(e){}});
 function sfx(type){if(!AC||!D||!D.set.sound)return;const t=AC.currentTime;const g=AC.createGain();g.connect(AC.destination);
   if(type==='boom'||type==='bigboom'){const len=type==='bigboom'?0.9:0.5;const buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=type==='bigboom'?500:900;s.connect(f);f.connect(g);g.gain.value=type==='bigboom'?0.5:0.3;s.start(t);return}
+  if(type==='alarm'){g.gain.value=0;for(let i=0;i<4;i++){const o2=AC.createOscillator(),g2=AC.createGain();o2.type='square';o2.frequency.setValueAtTime(i%2?660:990,t+i*0.17);g2.gain.setValueAtTime(0.0001,t+i*0.17);g2.gain.linearRampToValueAtTime(0.09,t+i*0.17+0.02);g2.gain.setValueAtTime(0.09,t+i*0.17+0.12);g2.gain.linearRampToValueAtTime(0.0001,t+i*0.17+0.15);o2.connect(g2);g2.connect(AC.destination);o2.start(t+i*0.17);o2.stop(t+i*0.17+0.16)}return}
+  if(/^tick[1-5]$/.test(type)){const n=+type[4];const o2=AC.createOscillator();o2.type='square';o2.frequency.setValueAtTime(700+(5-n)*180,t);o2.connect(g);g.gain.setValueAtTime(0.06+(5-n)*0.01,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);o2.start(t);o2.stop(t+0.1);return}
   const o=AC.createOscillator();o.connect(g);
   if(type==='fire'){o.type='square';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(70,t+0.18);g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.start(t);o.stop(t+0.21)}
   else if(type==='ok'){o.type='sine';o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(990,t+0.09);g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.start(t);o.stop(t+0.26)}
@@ -843,13 +853,14 @@ const MAPS={
  canyon:{name:'절벽 계곡',desc:'높은 절벽 사이 깊은 계곡과 얇은 다리'},
  towers:{name:'탑과 다리',desc:'돌탑과 매달린 발판, 땅 곳곳의 구덩이'},
  scorched:{name:'스코치드 협곡',desc:'높은 산 사이 깊은 골짜기마다 탱크 한 대씩! 산을 부수며 싸워요'},
- donuts:{name:'도넛 섬',desc:'하늘 가득 도넛 모양 땅! 저마다 도넛 안에서 시작해요. 껍질을 부수고 나가 싸워요. 아래는 물이라 빠지면 탈락!'},
+ donuts:{name:'도넛 섬',desc:'하늘 가득 위가 뚫린 도넛 모양 땅! 저마다 도넛 컵 안에서 시작해요. 껍질을 부수거나 위로 쏘아 싸워요. 아래는 물이라 빠지면 탈락!'},
  sphinx:{name:'스핑크스 계단',desc:'양쪽 끝이 계단처럼 솟고 가운데는 넓게 파인 이집트 맵. 높은 계단이 유리해요'},
  logbridge:{name:'외나무다리',desc:'양쪽 절벽 사이에 얇은 외나무다리 하나! 다리가 끊어지면 아래로 떨어져요'},
  island:{name:'구름 섬',desc:'가운데 초가집이 있는 섬, 양옆은 몽실몽실 구름 발판'},
  grave:{name:'비석 언덕',desc:'얇은 땅 위에 비석이 줄지어 있고, 가장자리로 갈수록 땅이 두꺼워져요'},
  wisland:{name:'웜즈 섬',desc:'웜즈처럼 바다 위 울퉁불퉁한 섬! 섬 속에 동굴 구멍이 숭숭, 빠지면 탈락'},
- wcave:{name:'웜즈 동굴',desc:'천장이 막힌 큰 동굴. 너무 높이 쏘면 천장에 맞아요. 종유석과 기둥을 부수며 싸워요'},
+ wcave:{name:'웜즈 동굴',desc:'천장이 있는 큰 동굴, 곳곳에 하늘로 뚫린 구멍! 너무 높이 쏘면 천장에 맞아요. 종유석과 기둥을 부수며 싸워요'},
+ wland:{name:'웜즈 대지',desc:'바다 위 하나로 이어진 큰 땅! 뾰족한 봉우리, 튀어나온 턱, 양쪽이 뚫린 굴, 철제 다리. 위는 활짝 열려 있어요'},
  cheese:{name:'치즈 섬',desc:'구멍 숭숭 커다란 치즈 덩어리 위에서 싸워요. 구멍으로 숨거나 빠질 수 있어요'}
 };
 let valleys=[],bedrockY=99999; // 언덕·스코치드 협곡은 맨 아래 단단한 암반(부서지지 않음)
@@ -910,7 +921,9 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
       for (let x = Math.floor(x0 - 40); x < x1 + 40; x++) { const t = (x - x0) / w; const edge = Math.min(1, Math.min(t, 1 - t) * 6 + 0.15); if (edge <= 0.05) continue;
         const y0 = top + noise(x, 0) + (1 - edge) * 260, y1 = bot + noise(x, 2) * 0.6 - (1 - edge) * 120; if (y1 > y0) col(x, y0, y1, 1); }
       // 동굴 구멍
-      const holes = 3 + Math.floor(R() * 4); for (let h = 0; h < holes; h++) ellipse(rand(x0 + 60, x1 - 60), rand(top + 110, bot - 70), rand(40, 90), rand(28, 55), 0);
+      // 동굴 구멍 — 위쪽 땅까지 비스듬한 통로로 이어 둠(갇힌 구멍이 아니라 들어가고 나올 수 있게)
+      const holes = 3 + Math.floor(R() * 4); for (let h = 0; h < holes; h++) { const hx = rand(x0 + 60, x1 - 60), hy = rand(top + 110, bot - 70), rx = rand(40, 90), ry = rand(28, 55); ellipse(hx, hy, rx, ry, 0);
+        const dx = rand(-1, 1) * 80, len = hy - top + 60, st = Math.max(8, Math.ceil(len / 8)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(hx + dx * q, hy - q * len, ry * 0.75 * (1 - q * 0.3), 14, 0); } }
     }
     // 떠 있는 바위
     const k = Math.round(WW / 700); for (let i = 0; i < k; i++) ellipse(rand(80, WW - 80), WH * rand(0.14, 0.32), rand(50, 110), rand(14, 26), 1);
@@ -927,14 +940,44 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
     // 천장과 바닥을 잇는 큰 기둥 몇 개
     const pc = 1 + Math.floor(WW / 1600); for (let i = 0; i < pc; i++) { const x = (i + 0.5) / pc * WW + rand(-120, 120), w = rand(40, 70); for (let xx = Math.ceil(x - w); xx <= x + w; xx++) col(xx, ceil(xx), floor(xx), 1); ellipse(x, (ceil(x) + floor(x)) / 2, w * 0.7, rand(50, 90), 0); }
     const fk = Math.round(WW / 600); for (let i = 0; i < fk; i++) ellipse(rand(100, WW - 100), WH * rand(0.4, 0.58), rand(60, 130), rand(16, 28), 1);
+    // 천장 곳곳에 큰 구멍(하늘 창) — 완전히 막힌 동굴이 아니라 위로도 쏠 수 있게 (12/10)
+    const sk = 2 + Math.round(WW / 1800); for (let i = 0; i < sk; i++) { const ox = (i + 0.5) / sk * WW + rand(-140, 140), ow = rand(110, 170);
+      for (let xx = Math.ceil(ox - ow); xx <= ox + ow; xx++) { const d = Math.abs(xx - ox) / ow; col(xx, 0, ceil(xx) + 40 + 30 * (1 - d * d), 0); } }
     // 시작 자리: 바닥 위 (천장 위가 아니라 동굴 안)
     for (let i = 0; i < 24; i++) { const x = Math.round((i + 0.5) / 24 * WW); valleys.push({ x, y: -1 }); }
+  } else if (kind === 'wland') {
+    // 웜즈 대지: 바다 위에 하나로 이어진 큰 땅. 뾰족한 봉우리, 옆으로 튀어나온 턱(오버행), 양쪽이 뚫린 굴, 봉우리 사이 철제 다리
+    // 위는 늘 열려 있고(천장 없음), 굴은 양 끝이 바깥과 이어져 막힌 곳이 적게
+    const L = WW * rand(0.05, 0.09), Rx = WW * (1 - rand(0.05, 0.09)), ph = [rand(0, 6), rand(0, 6), rand(0, 6), rand(0, 6)];
+    const nPk = Math.max(3, Math.round((Rx - L) / 620)), pk = [];
+    for (let i = 0; i < nPk; i++) pk.push({ x: L + (Rx - L) * (i + 0.5) / nPk + rand(-70, 70), top: WH * rand(0.2, 0.36), w: rand(95, 170) });
+    const base = x => WH * 0.6 + Math.sin(x / 230 + ph[0]) * 40 + Math.sin(x / 71 + ph[1]) * 14;
+    const surf = x => { let y = base(x); for (const p of pk) { const t = (x - p.x) / p.w; y = Math.min(y, base(x) - (base(x) - p.top) * Math.exp(-t * t)); }
+      const e = Math.min(1, Math.min(x - L, Rx - x) / 160); return y + (1 - Math.max(0, e)) * 300 + Math.sin(x / 23 + ph[2]) * 5; };
+    const bot = x => WH * 0.9 + Math.sin(x / 120 + ph[3]) * 25;
+    for (let x = Math.floor(L - 40); x < Rx + 40; x++) { const y0 = surf(x), y1 = bot(x); if (y1 > y0 + 10) col(x, y0, y1, 1); }
+    // 봉우리 옆구리를 파서 오버행을 만들고, 반대쪽엔 옆으로 튀어나온 턱
+    for (const p of pk) { const sd = R() < 0.5 ? -1 : 1, my = (p.top + base(p.x)) / 2;
+      ellipse(p.x + sd * p.w * 1.15, my + rand(10, 50), rand(70, 110), rand(45, 70), 0);
+      ellipse(p.x - sd * p.w * 0.95, p.top + rand(70, 130), rand(70, 120), rand(13, 20), 1); }
+    // 양 끝이 바깥과 이어진 굴(아치) 두세 개
+    const nt = 2 + Math.floor(R() * 2);
+    for (let i = 0; i < nt; i++) { const xa = rand(L + 120, Rx - 520), xb = xa + rand(260, 460), dep = rand(70, 130), r = rand(26, 36);
+      for (let x = xa; x <= xb; x += 10) { const t = (x - xa) / (xb - xa); const yy = (surf(xa) + 12) * (1 - t) + (surf(xb) + 12) * t + Math.sin(t * Math.PI) * dep; ellipse(x, yy, r, r * 0.85, 0); } }
+    // 이웃한 두 봉우리 사이 철제 다리 하나
+    if (pk.length >= 2) { const i = Math.floor(R() * (pk.length - 1)), a = pk[i], b = pk[i + 1], y = Math.max(a.top, b.top) + rand(40, 90);
+      for (let x = Math.ceil(a.x); x <= b.x; x++) col(x, y, y + 11, 2); }
+    // 하늘에 떠 있는 작은 바위
+    const k = Math.round(WW / 900); for (let i = 0; i < k; i++) ellipse(rand(80, WW - 80), WH * rand(0.1, 0.2), rand(40, 80), rand(12, 20), 1);
   } else if (kind === 'cheese') {
     // 치즈 섬: 구멍 숭숭 뚫린 커다란 치즈 덩어리들, 아래는 물
     const blocks = 2 + Math.floor(WW / 1500);
     for (let b = 0; b < blocks; b++) { const w = WW / blocks * rand(0.62, 0.8), x0 = (b + 0.5) * WW / blocks - w / 2, top = WH * rand(0.34, 0.52), bot = WH * rand(0.78, 0.88), slope = rand(-0.12, 0.12);
       for (let x = Math.floor(x0); x < x0 + w; x++) { const y0 = top + (x - x0) * slope; col(x, y0, bot, 1); }
-      const holes = Math.round(w * (bot - top) / 9000); for (let h = 0; h < holes; h++) { const r = rand(16, 54); ellipse(rand(x0 + r, x0 + w - r), rand(top + r + 10, bot - r), r, r, 0); } }
+      // 구멍 — 큰 구멍은 위나 옆 구멍과 이어지도록 짧은 통로를 뚫음(완전히 갇힌 방이 없게)
+      const holes = Math.round(w * (bot - top) / 9000), hs = []; for (let h = 0; h < holes; h++) { const r = rand(16, 54), hx = rand(x0 + r, x0 + w - r), hy = rand(top + r + 10, bot - r); ellipse(hx, hy, r, r, 0); hs.push({ hx, hy, r }); }
+      hs.sort((a, b) => a.hy - b.hy); for (let i = 0; i < hs.length; i++) { const h = hs[i]; if (h.r < 30) continue; let up = null, bd = 1e9; for (let j = 0; j < i; j++) { const o = hs[j]; const d = Math.hypot(o.hx - h.hx, o.hy - h.hy); if (d < bd) { bd = d; up = o; } }
+        const tx = up && bd < 220 ? up.hx : h.hx, ty = up && bd < 220 ? up.hy : top + (h.hx - x0) * slope - 10; const st = Math.max(6, Math.ceil(Math.hypot(tx - h.hx, ty - h.hy) / 7)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(h.hx + (tx - h.hx) * q, h.hy + (ty - h.hy) * q, 15, 15, 0); } } }
   }
   void cl; void valleys;
 }
@@ -1208,7 +1251,7 @@ function genTerrain(th,kind,nTanks){
     c.lineTo(WW,WH);c.fill();
     // 바위 턱 몇 개
     for(let i=0;i<k;i++)if(Math.random()<0.6){c.fillStyle=MAT.stone;const x=(i+1)*seg+rand(-60,60);c.fillRect(x-rand(80,140),WH*rand(0.35,0.55),rand(90,160),22)}
-  }else if(['sphinx','logbridge','island','grave','wisland','wcave','cheese'].includes(kind)){
+  }else if(['sphinx','logbridge','island','grave','wisland','wcave','cheese','wland'].includes(kind)){
     // 포트리스2 맵 참고 — 온라인 엔진과 같은 코드(paintExtraMap)로 그린 뒤 캔버스에 옮김
     const mat=new Uint8Array(WW*WH);const R=Math.random,rnd=(a,b)=>a+R()*(b-a);
     const col=(x,y0,y1,m)=>{x|=0;if(x<0||x>=WW)return;y0=Math.max(0,Math.ceil(y0));y1=Math.min(WH-1,Math.floor(y1));for(let y=y0;y<=y1;y++)mat[y*WW+x]=m};
@@ -1226,6 +1269,7 @@ function genTerrain(th,kind,nTanks){
     for(const r of rings){const ri=r.ro-r.t,floorY=r.cy+ri-14;
       c.save();c.beginPath();c.arc(r.cx,r.cy,r.ro,0,Math.PI*2);c.arc(r.cx,r.cy,ri,0,Math.PI*2,true);c.fill('evenodd');
       c.beginPath();c.arc(r.cx,r.cy,ri,0,Math.PI*2);c.clip();c.fillRect(r.cx-ri,floorY,ri*2,ri);c.restore();
+      {const g=ri*0.6;c.clearRect(Math.ceil(r.cx-g),r.cy-r.ro-3,Math.floor(2*g),r.ro-ri*0.78+4)}  // 도넛 위쪽을 뚫어 둠(갇히지 않게)
       if(r.spawn)valleys.push({x:Math.round(r.cx),y:Math.round(floorY)-1})}
     // 아래는 물 — 떨어지면 탈락
   }else{ // towers
@@ -1909,12 +1953,18 @@ function updateMyStat(){const m=G&&G.me;if(!m)return;const hp=Math.max(0,Math.ro
   const roped=!!(m.rope&&myAimTurn());$('#bRU').classList.toggle('hidden',!roped);$('#bRD').classList.toggle('hidden',!roped);$('#bRopeOff').classList.toggle('hidden',!(G.ropeArm&&myAimTurn()));$('#bJump').textContent=roped?'끊기':'점프'}
 // 남은 시간 막대 (매 화면) + 내 차례 시작 알림
 let tbLastSec=-1,bannerT=0;
-function turnBarTick(){const bar=$('#turnBar');if(!bar)return;if(!G||!G.tanks||!G.cur||!['aim','sent'].includes(G.state)||!G.timerMax||G.timerMax>60){bar.classList.add('hidden');return}
+function turnBarTick(){const bar=$('#turnBar');if(!bar)return;if(!G||!G.tanks||!G.cur||!['aim','sent'].includes(G.state)||!G.timerMax||G.timerMax>60||(typeof DIR!=='undefined'&&DIR.intro)){bar.classList.add('hidden');const bt=$('#bigTimer');if(bt)bt.classList.add('hidden');return}
   const mine=G.cur===G.me&&G.me.alive;const left=Math.max(0,G.timer),r=Math.min(1,left/G.timerMax),sec=Math.ceil(left);
   bar.classList.remove('hidden');bar.classList.toggle('mine',mine);bar.classList.toggle('low',mine&&left<=5);
   $('#tbIn').style.width=(r*100)+'%';$('#tbIn').style.background=r>0.5?'#2ecc71':r>0.25?'#ffd43b':'#ff5a5f';
   $('#tbLab').textContent=mine?`⏱ 내 차례 ${sec}초 · 이동·아이템 쓰고 발사!`:`⏱ ${G.cur.name} 차례 ${sec}초`;
-  if(mine&&left<=5&&sec!==tbLastSec&&sec>0)sfx('tick');tbLastSec=sec}
+  // 큰 남은 시간 상자(왼쪽 아래, 웜즈처럼) — 누구 차례든 보임
+  const bt=$('#bigTimer');if(bt){bt.classList.remove('hidden');bt.classList.toggle('mine',mine);bt.classList.toggle('low',left<=5);$('#btNum').textContent=sec;$('#btWho').textContent=mine?'내 차례':G.cur.name;bt.style.borderColor=mine?'#ffd43b':(G.teamMode?(G.cur.team===G.me.team?'#3fa7ff':'#ff5a5f'):G.cur.color)}
+  // 5초 전: 경고음 + 「5초 남았어요!」 (내 차례), 그 뒤로는 1초마다 점점 높아지는 째깍
+  if(mine&&sec!==tbLastSec&&sec>0&&sec<=5){if(sec===5){sfx('alarm');critMsg();}else sfx('tick'+sec)}
+  tbLastSec=sec}
+function critMsg(){const m=$('#critMsg');if(!m)return;m.classList.remove('on');void m.offsetWidth;m.classList.add('on');clearTimeout(critMsg.t);critMsg.t=setTimeout(()=>m.classList.remove('on'),1400);
+  try{if(D&&D.set.sound&&window.speechSynthesis){const u=new SpeechSynthesisUtterance('5초!');u.lang='ko-KR';u.rate=1.15;u.pitch=0.8;speechSynthesis.cancel();speechSynthesis.speak(u)}}catch(e){}}
 function myTurnBanner(){const b=$('#turnBanner');if(!b)return;b.classList.add('on');sfx('myturn');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('on'),1500)}
 function updateHud(){if(!G||!G.tanks)return;updateMyStat();const mine=G.cur===G.me;
   $('#hRound').textContent=(G.teamMode?`팀전 ${G.teamWins[0]}:${G.teamWins[1]} · `:'')+`라운드 ${G.round}/${G.totalRounds} · ${G.cycle}바퀴`;
@@ -1943,6 +1993,26 @@ $('#mnQuit').onclick=()=>{$('#mMenu').classList.add('hidden');if(G&&G.roundGoldT
    그리기
    ========================================================= */
 function addText(x,y,txt,color,life,size){if(G)G.texts.push({x,y,txt,color,life,max:life,size:size||18})}
+// 🍃 바람 보이기 (웜즈처럼): 나뭇잎·먼지·바람 줄이 바람 방향과 세기대로 날아감 — 화면 기준, 카메라가 움직이면 같이 흘러감
+const WFX={parts:[],last:0,cx:null,cy:null};
+function windFxInit(){const n=Math.round(Math.min(90,Math.max(36,cw*ch/14000)));WFX.parts=[];for(let i=0;i<n;i++)WFX.parts.push(windPart(true))}
+function windPart(any){const r=Math.random(),k=r<0.42?'leaf':r<0.82?'dust':'streak';const d=0.5+Math.random()*0.9;
+  const lc=['#7cc242','#a5d65a','#e8a33a','#d9692f','#f2cc4b'];return{k,d,x:Math.random()*cw,y:Math.random()*ch,rot:Math.random()*6.28,spin:(Math.random()-0.5)*6,ph:Math.random()*6.28,s:k==='leaf'?(4+Math.random()*4)*d:k==='dust'?(1.2+Math.random()*1.8)*d:0,c:lc[Math.floor(Math.random()*lc.length)],a:0.55+Math.random()*0.4}}
+function drawWindFx(){const now=performance.now();const dt=Math.min(0.05,(now-(WFX.last||now))/1000);WFX.last=now;
+  if(!WFX.parts.length||WFX.w!==cw||WFX.h!==ch){WFX.w=cw;WFX.h=ch;windFxInit()}
+  const w=(G.wind||0)/WINDMAX,sp=w*420,s=sc();const dcx=WFX.cx==null?0:(cam.x-WFX.cx)*s,dcy=WFX.cy==null?0:(cam.y-WFX.cy)*s;WFX.cx=cam.x;WFX.cy=cam.y;
+  const strong=Math.abs(w)>0.45;
+  for(const p of WFX.parts){p.ph+=dt*(1.5+p.d);
+    const vx=sp*p.d*(p.k==='dust'?1.15:1)+(p.k==='leaf'?Math.sin(p.ph)*22:0)+(Math.abs(w)<0.05?(p.k==='leaf'?8:4):0);
+    const vy=(p.k==='leaf'?18+Math.cos(p.ph*1.3)*26*(0.4+Math.abs(w)):p.k==='dust'?6+Math.sin(p.ph)*8:0)*p.d;
+    p.x+=vx*dt-dcx*p.d*0.6;p.y+=vy*dt-dcy*p.d*0.6;p.rot+=p.spin*dt*(1+Math.abs(w)*2);
+    const m=40;if(p.x<-m)p.x+=cw+2*m;if(p.x>cw+m)p.x-=cw+2*m;if(p.y<-m)p.y+=ch+2*m;if(p.y>ch+m)p.y-=ch+2*m}
+  ctx.save();
+  for(const p of WFX.parts){
+    if(p.k==='leaf'){ctx.globalAlpha=p.a;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(1,0.45+0.4*Math.abs(Math.sin(p.ph)));ctx.fillStyle=p.c;ctx.beginPath();ctx.ellipse(0,0,p.s,p.s*0.55,0,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+    else if(p.k==='dust'){ctx.globalAlpha=p.a*0.7;ctx.fillStyle='#f3ead8';ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}
+    else if(strong){const L=(30+60*Math.abs(w))*p.d,dir=Math.sign(w);ctx.globalAlpha=Math.min(0.75,0.3+0.4*(Math.abs(w)-0.45)*2*p.d);ctx.strokeStyle='#ffffff';ctx.lineWidth=2*p.d;ctx.beginPath();const y=p.y+Math.sin(p.ph)*3;ctx.moveTo(p.x,y);ctx.quadraticCurveTo(p.x-dir*L*0.5,y-4,p.x-dir*L,y);ctx.stroke()}}
+  ctx.restore();ctx.globalAlpha=1}
 function drawSky(){const g=ctx.createLinearGradient(0,0,0,ch);g.addColorStop(0,theme.sky[0]);g.addColorStop(1,theme.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);
   // 먼 언덕 (느리게 움직임)
   ctx.fillStyle=theme.hill;ctx.globalAlpha=0.55;ctx.beginPath();const off=cam.x*0.15;ctx.moveTo(0,ch);for(let x=0;x<=cw+8;x+=8){const wx=x+off;ctx.lineTo(x,ch*0.62+Math.sin(wx/170+hillSeed[0])*28+Math.sin(wx/63+hillSeed[1])*10-(cam.y-WH/2)*0.05)}ctx.lineTo(cw,ch);ctx.fill();ctx.globalAlpha=1}
@@ -2111,6 +2181,7 @@ function render(){
     for(const tx of G.texts){ctx.globalAlpha=Math.min(1,tx.life/tx.max*2);ctx.font=`800 ${tx.size/Math.max(0.7,s)}px system-ui`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=6/Math.max(0.7,s);ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(tx.txt,tx.x,tx.y);ctx.fillStyle=tx.color;ctx.fillText(tx.txt,tx.x,tx.y)}ctx.globalAlpha=1;
   }
   ctx.restore();
+  if(G&&G.tanks)drawWindFx();
   // 당기기 고무줄 + 각도·힘 숫자 (화면 기준)
   if(G&&aim&&aim.len>10){ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(aim.sx,aim.sy);ctx.lineTo(aim.x,aim.y);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);
     ctx.beginPath();ctx.arc(aim.x,aim.y,9,0,7);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.stroke();
@@ -2439,7 +2510,7 @@ const WSTAT = {
 };
 const MULTI_OFF = [0, -1, 1, -2, 2, -3, 3, -4, 4].map(k => k * 0.012), MULTI_GAP = 0.045;
 const SUPER = ['triple', 'leap', 'napalm', 'air', 'death', 'nuke', 'dirtL'];
-const MAPKEYS = ['hills', 'sky', 'canyon', 'towers', 'scorched', 'donuts', 'sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese'];
+const MAPKEYS = ['hills', 'sky', 'canyon', 'towers', 'scorched', 'donuts', 'sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland'];
 const CRATE_POOL = [['nuke', 1], ['death', 2], ['air', 3], ['triple', 3], ['napalm', 3], ['leap', 3], ['dirtL', 2], ['gold', 3], ['repair', 2]];
 const HEAL = { repairS: 15, repair: 20, repairL: 25 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -2499,7 +2570,9 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
       for (let x = Math.floor(x0 - 40); x < x1 + 40; x++) { const t = (x - x0) / w; const edge = Math.min(1, Math.min(t, 1 - t) * 6 + 0.15); if (edge <= 0.05) continue;
         const y0 = top + noise(x, 0) + (1 - edge) * 260, y1 = bot + noise(x, 2) * 0.6 - (1 - edge) * 120; if (y1 > y0) col(x, y0, y1, 1); }
       // 동굴 구멍
-      const holes = 3 + Math.floor(R() * 4); for (let h = 0; h < holes; h++) ellipse(rand(x0 + 60, x1 - 60), rand(top + 110, bot - 70), rand(40, 90), rand(28, 55), 0);
+      // 동굴 구멍 — 위쪽 땅까지 비스듬한 통로로 이어 둠(갇힌 구멍이 아니라 들어가고 나올 수 있게)
+      const holes = 3 + Math.floor(R() * 4); for (let h = 0; h < holes; h++) { const hx = rand(x0 + 60, x1 - 60), hy = rand(top + 110, bot - 70), rx = rand(40, 90), ry = rand(28, 55); ellipse(hx, hy, rx, ry, 0);
+        const dx = rand(-1, 1) * 80, len = hy - top + 60, st = Math.max(8, Math.ceil(len / 8)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(hx + dx * q, hy - q * len, ry * 0.75 * (1 - q * 0.3), 14, 0); } }
     }
     // 떠 있는 바위
     const k = Math.round(WW / 700); for (let i = 0; i < k; i++) ellipse(rand(80, WW - 80), WH * rand(0.14, 0.32), rand(50, 110), rand(14, 26), 1);
@@ -2516,14 +2589,44 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
     // 천장과 바닥을 잇는 큰 기둥 몇 개
     const pc = 1 + Math.floor(WW / 1600); for (let i = 0; i < pc; i++) { const x = (i + 0.5) / pc * WW + rand(-120, 120), w = rand(40, 70); for (let xx = Math.ceil(x - w); xx <= x + w; xx++) col(xx, ceil(xx), floor(xx), 1); ellipse(x, (ceil(x) + floor(x)) / 2, w * 0.7, rand(50, 90), 0); }
     const fk = Math.round(WW / 600); for (let i = 0; i < fk; i++) ellipse(rand(100, WW - 100), WH * rand(0.4, 0.58), rand(60, 130), rand(16, 28), 1);
+    // 천장 곳곳에 큰 구멍(하늘 창) — 완전히 막힌 동굴이 아니라 위로도 쏠 수 있게 (12/10)
+    const sk = 2 + Math.round(WW / 1800); for (let i = 0; i < sk; i++) { const ox = (i + 0.5) / sk * WW + rand(-140, 140), ow = rand(110, 170);
+      for (let xx = Math.ceil(ox - ow); xx <= ox + ow; xx++) { const d = Math.abs(xx - ox) / ow; col(xx, 0, ceil(xx) + 40 + 30 * (1 - d * d), 0); } }
     // 시작 자리: 바닥 위 (천장 위가 아니라 동굴 안)
     for (let i = 0; i < 24; i++) { const x = Math.round((i + 0.5) / 24 * WW); valleys.push({ x, y: -1 }); }
+  } else if (kind === 'wland') {
+    // 웜즈 대지: 바다 위에 하나로 이어진 큰 땅. 뾰족한 봉우리, 옆으로 튀어나온 턱(오버행), 양쪽이 뚫린 굴, 봉우리 사이 철제 다리
+    // 위는 늘 열려 있고(천장 없음), 굴은 양 끝이 바깥과 이어져 막힌 곳이 적게
+    const L = WW * rand(0.05, 0.09), Rx = WW * (1 - rand(0.05, 0.09)), ph = [rand(0, 6), rand(0, 6), rand(0, 6), rand(0, 6)];
+    const nPk = Math.max(3, Math.round((Rx - L) / 620)), pk = [];
+    for (let i = 0; i < nPk; i++) pk.push({ x: L + (Rx - L) * (i + 0.5) / nPk + rand(-70, 70), top: WH * rand(0.2, 0.36), w: rand(95, 170) });
+    const base = x => WH * 0.6 + Math.sin(x / 230 + ph[0]) * 40 + Math.sin(x / 71 + ph[1]) * 14;
+    const surf = x => { let y = base(x); for (const p of pk) { const t = (x - p.x) / p.w; y = Math.min(y, base(x) - (base(x) - p.top) * Math.exp(-t * t)); }
+      const e = Math.min(1, Math.min(x - L, Rx - x) / 160); return y + (1 - Math.max(0, e)) * 300 + Math.sin(x / 23 + ph[2]) * 5; };
+    const bot = x => WH * 0.9 + Math.sin(x / 120 + ph[3]) * 25;
+    for (let x = Math.floor(L - 40); x < Rx + 40; x++) { const y0 = surf(x), y1 = bot(x); if (y1 > y0 + 10) col(x, y0, y1, 1); }
+    // 봉우리 옆구리를 파서 오버행을 만들고, 반대쪽엔 옆으로 튀어나온 턱
+    for (const p of pk) { const sd = R() < 0.5 ? -1 : 1, my = (p.top + base(p.x)) / 2;
+      ellipse(p.x + sd * p.w * 1.15, my + rand(10, 50), rand(70, 110), rand(45, 70), 0);
+      ellipse(p.x - sd * p.w * 0.95, p.top + rand(70, 130), rand(70, 120), rand(13, 20), 1); }
+    // 양 끝이 바깥과 이어진 굴(아치) 두세 개
+    const nt = 2 + Math.floor(R() * 2);
+    for (let i = 0; i < nt; i++) { const xa = rand(L + 120, Rx - 520), xb = xa + rand(260, 460), dep = rand(70, 130), r = rand(26, 36);
+      for (let x = xa; x <= xb; x += 10) { const t = (x - xa) / (xb - xa); const yy = (surf(xa) + 12) * (1 - t) + (surf(xb) + 12) * t + Math.sin(t * Math.PI) * dep; ellipse(x, yy, r, r * 0.85, 0); } }
+    // 이웃한 두 봉우리 사이 철제 다리 하나
+    if (pk.length >= 2) { const i = Math.floor(R() * (pk.length - 1)), a = pk[i], b = pk[i + 1], y = Math.max(a.top, b.top) + rand(40, 90);
+      for (let x = Math.ceil(a.x); x <= b.x; x++) col(x, y, y + 11, 2); }
+    // 하늘에 떠 있는 작은 바위
+    const k = Math.round(WW / 900); for (let i = 0; i < k; i++) ellipse(rand(80, WW - 80), WH * rand(0.1, 0.2), rand(40, 80), rand(12, 20), 1);
   } else if (kind === 'cheese') {
     // 치즈 섬: 구멍 숭숭 뚫린 커다란 치즈 덩어리들, 아래는 물
     const blocks = 2 + Math.floor(WW / 1500);
     for (let b = 0; b < blocks; b++) { const w = WW / blocks * rand(0.62, 0.8), x0 = (b + 0.5) * WW / blocks - w / 2, top = WH * rand(0.34, 0.52), bot = WH * rand(0.78, 0.88), slope = rand(-0.12, 0.12);
       for (let x = Math.floor(x0); x < x0 + w; x++) { const y0 = top + (x - x0) * slope; col(x, y0, bot, 1); }
-      const holes = Math.round(w * (bot - top) / 9000); for (let h = 0; h < holes; h++) { const r = rand(16, 54); ellipse(rand(x0 + r, x0 + w - r), rand(top + r + 10, bot - r), r, r, 0); } }
+      // 구멍 — 큰 구멍은 위나 옆 구멍과 이어지도록 짧은 통로를 뚫음(완전히 갇힌 방이 없게)
+      const holes = Math.round(w * (bot - top) / 9000), hs = []; for (let h = 0; h < holes; h++) { const r = rand(16, 54), hx = rand(x0 + r, x0 + w - r), hy = rand(top + r + 10, bot - r); ellipse(hx, hy, r, r, 0); hs.push({ hx, hy, r }); }
+      hs.sort((a, b) => a.hy - b.hy); for (let i = 0; i < hs.length; i++) { const h = hs[i]; if (h.r < 30) continue; let up = null, bd = 1e9; for (let j = 0; j < i; j++) { const o = hs[j]; const d = Math.hypot(o.hx - h.hx, o.hy - h.hy); if (d < bd) { bd = d; up = o; } }
+        const tx = up && bd < 220 ? up.hx : h.hx, ty = up && bd < 220 ? up.hy : top + (h.hx - x0) * slope - 10; const st = Math.max(6, Math.ceil(Math.hypot(tx - h.hx, ty - h.hy) / 7)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(h.hx + (tx - h.hx) * q, h.hy + (ty - h.hy) * q, 15, 15, 0); } } }
   }
   void cl; void valleys;
 }
@@ -2801,7 +2904,7 @@ function genWorld(seed, kind, nTanks) {
     let j = 0;
     for (let x = 0; x < WW; x++) { while (j < pts.length - 2 && pts[j + 1][0] < x) j++; const [x0, y0] = pts[j], [x1, y1] = pts[j + 1]; const t = clamp((x - x0) / Math.max(1, x1 - x0), 0, 1); const e = (1 - Math.cos(t * Math.PI)) / 2; col(x, y0 + (y1 - y0) * e + Math.sin(x / 37 + ph[0]) * 9 + Math.sin(x / 13 + ph[1]) * 4, WH - 1, 1); }
     for (let i = 0; i < k; i++) if (R() < 0.6) { const x = (i + 1) * seg + rand(-60, 60); rect(x - rand(80, 140), WH * rand(0.35, 0.55), rand(90, 160), 22, 2); }
-  } else if (['sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese'].includes(kind)) {
+  } else if (['sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland'].includes(kind)) {
     paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank, valleys);
   } else if (kind === 'donuts') {
     // 도넛 섬: 하늘에 도넛 모양 땅이 잔뜩, 탱크는 저마다 도넛 안에서 시작 (껍질을 부숴야 밖으로 쏠 수 있음)
@@ -2815,7 +2918,7 @@ function genWorld(seed, kind, nTanks) {
       for (let x = Math.ceil(r.cx - r.ro); x <= r.cx + r.ro; x++) {
         const dx = x - r.cx, ho = Math.sqrt(Math.max(0, r.ro * r.ro - dx * dx)), hi = Math.abs(dx) < ri ? Math.sqrt(ri * ri - dx * dx) : -1;
         if (hi < 0) col(x, r.cy - ho, r.cy + ho, 1);
-        else { col(x, r.cy - ho, r.cy - hi, 1); col(x, Math.min(r.cy + hi, floorY), r.cy + ho, 1); }
+        else { if (Math.abs(dx) >= ri * 0.6) col(x, r.cy - ho, r.cy - hi, 1); col(x, Math.min(r.cy + hi, floorY), r.cy + ho, 1); }  // 위쪽은 뚫어 둠(갇히지 않게)
       }
       if (r.spawn) valleys.push({ x: Math.round(r.cx), y: Math.round(floorY) - 1 });
     }
@@ -3149,7 +3252,7 @@ const $=s=>document.querySelector(s);
 const ON={token:null,name:null,ws:null,channel:'public',className:'',rooms:[],online:[],room:null,you:null,saveT:0,retry:0,classCode:''};
 window.ONLINE=ON;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MAPNAME={random:'랜덤',hills:'언덕 평원',sky:'층층 하늘섬',canyon:'절벽 계곡',towers:'탑과 다리',scorched:'스코치드 협곡',donuts:'도넛 섬',sphinx:'스핑크스 계단',logbridge:'외나무다리',island:'구름 섬',grave:'비석 언덕',wisland:'웜즈 섬',wcave:'웜즈 동굴',cheese:'치즈 섬'};
+const MAPNAME={random:'랜덤',hills:'언덕 평원',sky:'층층 하늘섬',canyon:'절벽 계곡',towers:'탑과 다리',scorched:'스코치드 협곡',donuts:'도넛 섬',sphinx:'스핑크스 계단',logbridge:'외나무다리',island:'구름 섬',grave:'비석 언덕',wisland:'웜즈 섬',wcave:'웜즈 동굴',cheese:'치즈 섬',wland:'웜즈 대지'};
 const DATANAME={phon:'음운의 변동',add1:'덧셈 (한 자리)',add2:'덧셈 (두 자리)',sub1:'뺄셈',gugu:'구구단',div1:'나눗셈',pos:'품사',roma:'로마자 표기법',free:'자유 문제',eng:'고1 영단어'};
 const QUICK=['안녕!','잘했어!','한 판 더!','문제 풀고 올게','준비됐어?','좋은 게임!'];
 
