@@ -463,7 +463,7 @@ function finishPlay(){const P=BT.play;if(!P)return;BT.play=null;
   P.final.forEach(v=>{const t=G.tanks[v.i];if(t)setFromView(t,v)});
   if(P.mine&&P.track.length>3)G.ghost=P.track;
   G.proj=[];BT.pmap.clear();G.state='wait'}
-function stepPlay(dt){const P=BT.play;if(!P)return;P.t+=dt;const F=P.res.frames;
+function stepPlay(dt){const P=BT.play;if(!P)return;P.t+=dt*FLYSPD;const F=P.res.frames;
   while(P.k<F.length-2&&F[P.k+1][0]<=P.t)P.k++;
   const a=F[P.k],b=F[Math.min(F.length-1,P.k+1)];const span=Math.max(1e-6,b[0]-a[0]);const f=clamp((P.t-a[0])/span,0,1);
   // 탱크 위치

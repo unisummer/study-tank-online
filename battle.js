@@ -2,6 +2,7 @@
 // 서버가 차례·바람·발사 결과·라운드 보상을 정하고, 휴대폰은 결과를 받아 보여 준다.
 const E = require('./engine');
 
+const FLYSPD = 0.78; // 휴대폰이 포탄 비행을 이 속도로 보여 줌(index.html의 FLYSPD와 같게) — 그만큼 다음 차례를 늦게 시작
 const TEAMCOL = [['#3fa7ff', '#5cc8ff', '#2f7fe0', '#8fd3ff'], ['#ff5a5f', '#ff8a5c', '#e0434f', '#ff9fb0'], ['#3ccf6e', '#7be08f', '#28a957', '#a4efb5'], ['#ffd43b', '#ffe066', '#f0b400', '#fff0a0'], ['#a77bff', '#c4a3ff', '#8a5ae0', '#d9c7ff'], ['#ff9a2e', '#ffb766', '#e07a10', '#ffcf99'], ['#2ee6d6', '#7ff0e6', '#1bb8aa', '#b5f7f1'], ['#ff6fc8', '#ff9ad9', '#e04aa8', '#ffc3e8']];
 const COLORS = ['#3fa7ff', '#ff5a5f', '#ffb400', '#b06bff', '#2ecc71', '#ff8fd0', '#ff7f27', '#bfbfbf'];
 const AI_AMMO = () => ({ scatter: 1, mid: 1, multi: 1, homing: 1, gasS: 1, big: 1, dig: 1, mirv: 1, roller: 1, [E.SUPER[Math.floor(Math.random() * E.SUPER.length)]]: 1 });
@@ -88,7 +89,7 @@ class Battle {
       for (const e of r.ev) { if (e.e === 'boom') this.ops.push([e.dirt ? 1 : 0, e.x, e.y, e.r]); else if (e.e === 'fill') this.ops.push([2, e.x1, e.y1, e.x2, e.y2]); else if (e.e === 'clear') this.ops.push([3, e.x1, e.y1, e.x2, e.y2]); }
       this.addGold(r.gold);
       if (r.fired || r.ev.length) this.bc({ t: 'b_env', res: r, final: this.tanks.map(x => this.tankView(x)), env: this.sim.envView() });
-      if (r.fired) { this.state = 'resolve'; this.later(() => this.nextTurn(first), Math.round(r.dur * 1000) + 700); return; }
+      if (r.fired) { this.state = 'resolve'; this.later(() => this.nextTurn(first), Math.round(r.dur * 1000 / FLYSPD) + 700); return; }
       return this.nextTurn(first);
     }
     this.envDone = false;
@@ -131,7 +132,7 @@ class Battle {
     this.addGold(res.gold);
     for (const tk of this.tanks) { const p = this.players[tk.i]; p.kills = (p.kills || 0); }
     this.bc({ t: 'b_shot', i: t.i, a: +ang.toFixed(4), pw: +pow.toFixed(2), w, warp: !!flags.warp, dbl: !!flags.double, res, final: this.tanks.map(x => this.tankView(x)) });
-    this.later(() => this.nextTurn(), Math.round(res.dur * 1000) + 900);
+    this.later(() => this.nextTurn(), Math.round(res.dur * 1000 / FLYSPD) + 900);
   }
 
   /* ---- 휴대폰에서 온 것 ---- */
