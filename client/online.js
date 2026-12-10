@@ -227,7 +227,7 @@ function onMsg(m){
     case 'class_fail':toast('반 코드가 닫혔어요. 다시 입장해 주세요.',3000);leaveOnline();break;
   }
 }
-function addChat(box,c){const el=$(box);const d=document.createElement('div');d.innerHTML=`<b>${esc(c.n)}</b> ${esc(c.text)}`;el.appendChild(d);el.scrollTop=el.scrollHeight;while(el.children.length>80)el.firstChild.remove()}
+function addChat(box,c){if(c&&c.n&&c.n!==me)sfx('chat');const el=$(box);const d=document.createElement('div');d.innerHTML=`<b>${esc(c.n)}</b> ${esc(c.text)}`;el.appendChild(d);el.scrollTop=el.scrollHeight;while(el.children.length>80)el.firstChild.remove()}
 function addSys(box,t){const el=$(box);const d=document.createElement('div');d.className='sys';d.textContent='· '+t;el.appendChild(d);el.scrollTop=el.scrollHeight}
 
 /* ---------- 로비 ---------- */
@@ -535,7 +535,7 @@ function onRoundEnd(m){if(!G||!G.online)return;BT.inShop=false;BT.shopNames=[];f
   m.ranks.forEach(r=>{const t=G.tanks[r.i];t.rank=r.rank;t.roundKills=r.kills});
   const my=G.me.rank,n=G.tanks.length;$('#hud').classList.add('hidden');
   $('#rdTitle').textContent=`라운드 ${m.round} / ${m.total} 결과`+(m.why==='time'?' (시간 종료)':'');
-  $('#rdRank').textContent=G.teamMode?(G.me.team===m.winTeam?'승리!':'패배'):my+'등';
+  $('#rdRank').textContent=G.teamMode?(G.me.team===m.winTeam?'승리!':'패배'):my+'등';if(G.teamMode?G.me.team===m.winTeam:my===1)setTimeout(()=>sfx('win'),200);
   $('#rdSub').innerHTML=`처치 ${G.me.roundKills} · 받은 골드 <span class="goldtag">${G.roundGoldTotal}G</span><br>지금 골드 <span class="goldtag" id="rdGoldNow">${D.gold}G</span>`;
   let html='<tr><th>골드</th><th class="n"></th></tr>';for(const k in gold)html+=`<tr><td>${k}</td><td class="n goldtag">+${gold[k]}G</td></tr>`;
   html+='<tr><th>순위</th><th class="n">점수</th></tr>';
@@ -556,7 +556,7 @@ function onMatchEnd(m){if(!G||!G.online)return;G.state='over';if(typeof QZ!=='un
   D.stats.games++;if(my===1)D.stats.wins++;D.stats.beat+=beat;D.stats.kills+=(st[mine]||{}).kills||0;saveNow();
   const RT=(m.ratings||{})[ON.you.id];const before=RT?RT.before:ON.you.tier||{name:'첫 판 전',color:'#9aa3ad',r:0},after=RT?RT.after:before;if(RT)ON.you.tier=after;
   $('#fnRank').textContent=G.teamMode?(w0?'무승부':(my===1?'팀 승리!':'팀 패배')):my+'등';
-  const chg=after.name!==before.name;const up=(after.tier||0)*4+(after.div||0)>(before.tier||0)*4+(before.div||0);
+  const chg=after.name!==before.name;const up=(after.tier||0)*4+(after.div||0)>(before.tier||0)*4+(before.div||0);setTimeout(()=>sfx(chg&&up?'tierup':my===1?'win':'tap'),300);
   $('#fnSub').innerHTML=`티어 ${tierBadge(after)}`+(chg?` (${before.name} → ${after.name})`:'')+`<br>최종 점수 ${before.r} → <b>${after.r}</b> (${RT&&RT.d>=0?'+':''}${RT?RT.d:0}) = 승률 점수 ${after.winPt} (승률 ${after.wr}% × 배점 ${after.weight}) + 플레이 점수 ${after.playPt}`+(after.rank?`<br>전체 ${after.of}명 중 ${after.rank}등 (상위 ${after.top}%)`:'')+`<br>이번 경기 골드 <span class="goldtag">${G.matchGold}G</span>`+(chg?(before.name==='첫 판 전'?`<br><span class="badge">첫 티어! ${after.name}</span>`:`<br><span class="badge">${up?'티어 상승!':'티어 하락…'} ${after.name}</span>`):'');
   let html='<tr><th>순위</th><th class="n">점수</th><th class="n">처치</th><th class="n">준 피해</th></tr>';
   st.forEach((p,i)=>html+=`<tr><td class="${p.uid===ON.you.id?'me':''}">${i+1}. ${G.teamMode?`[${OTI(p.team)}] `:''}${esc(p.name)}${p.ai&&p.uid?' (컴퓨터가 대신)':''}</td><td class="n">${p.points}</td><td class="n">${p.kills}</td><td class="n">${p.dmg}</td></tr>`);
@@ -581,7 +581,7 @@ $('#fnLobby').onclick=()=>{if(!(G&&G.online))return _fnLobby();backToRoom()};
 $('#mnQuit').onclick=()=>{if(!(G&&G.online))return _mnQuit();$('#mMenu').classList.add('hidden');if(!confirmQuit())return;send({t:'leave'});ON.room=null;G=null;document.body.classList.remove('battle');$('#hud').classList.add('hidden');showOnLobby()};
 function confirmQuit(){return window.__gtNoConfirm||window.confirm('대전에서 나갈까요? 내 탱크는 컴퓨터가 대신 움직여요.')}
 $('#orStart').onclick=()=>{if(ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){needFee();return}sendLoadout();send({t:'start'})};
-$('#orReady').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);if(!(m&&m.ready)&&ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){needFee();return}sendLoadout();send({t:'ready',v:!(m&&m.ready)})};
+$('#orReady').onclick=()=>{const m=ON.room&&ON.room.slots.find(s=>s.uid===ON.you.id);sfx(m&&m.ready?'off':'on');if(!(m&&m.ready)&&ON.room&&ON.room.data==='eng'&&D.gold<ENG_FEE){needFee();return}sendLoadout();send({t:'ready',v:!(m&&m.ready)})};
 
 window.__onBattle=function(m){switch(m.t){
   case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);if(typeof startIntro==='function')startIntro();break;
