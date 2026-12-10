@@ -863,10 +863,17 @@ function wSfx(type){if(!AC||!D||!D.set.sound)return false;const t=AC.currentTime
     case 'bx_dirt':sOsc(t,'sine',115,44,0.26,0.5);sNoise(t,0.38,'lowpass',650,110,0.34);return true;                         // 퍽 — 흙
     case 'bx_zap':sOsc(t,'square',1300,180,0.22,0.06);sNoise(t,0.6,'lowpass',3000,150,0.28,0.004);sOsc(t,'sine',90,40,0.5,0.3);return true; // 지직 우르릉 — 번개
     case 'jump':sOsc(t,'sine',300,640,0.14,0.11);return true;
+    case 'drill':for(let i=0;i<8;i++){sOsc(t+i*0.06,'sawtooth',150+(i%2)*30,120,0.06,0.05)}sNoise(t,0.5,'bandpass',900,500,0.12,0.02,2);return true;   // 드르륵
+    case 'fx_drill':uiPlay('fire');sOsc(t+0.05,'square',420,260,0.18,0.04);return true;
+    case 'fx_shock':uiPlay('fire');sOsc(t+0.02,'sine',200,90,0.3,0.18);return true;
+    case 'bx_shock':sOsc(t,'sine',80,30,0.7,0.55,0.01);sNoise(t,0.9,'lowpass',900,80,0.3,0.03);sNoise(t,0.6,'bandpass',400,1600,0.12,0.05,0.8);return true; // 웅— 휙
+    case 'bx_under':sOsc(t,'sine',90,35,0.5,0.55);sNoise(t,0.6,'lowpass',400,70,0.4,0.01);return true;   // 땅속 둥
+    case 'freeze':sOsc(t,'triangle',1600,2400,0.25,0.07);sOsc(t+0.08,'triangle',2000,3000,0.2,0.05);sNoise(t,0.4,'highpass',4000,6000,0.05,0.01);return true; // 쨍 얼음
+    case 'frostin':sOsc(t,'sine',1200,1800,0.18,0.06);return true;
     case 'hoof':{const f=Math.random()<0.5?1:1.12;sOsc(t,'sine',520*f,300*f,0.05,0.12,0.002);sNoise(t,0.04,'bandpass',1800,1200,0.07,0.002,2);return true}
   }return false}
-function fireSnd(w){w=w||'basic';const T=/^(multi|homing|homing0|mirv|triple|air|death)$/.test(w)?'fx_missile':/^gas/.test(w)?'fx_gas':/^(fire|napalm)$/.test(w)?'fx_flame':w==='nuke'?'fx_heavy':w==='leap'?'fx_boing':w==='scatter'?'fx_shot':/^dirt/.test(w)?'fx_dirt':'fire';sfx(T)}
-function boomSnd(w,r){w=w||'';const T=/^gas/.test(w)?'bx_gas':/^(fire|napalm)$/.test(w)?'bx_fire':/^dirt/.test(w)?'bx_dirt':w==='bolt'?'bx_zap':(r>50||w==='nuke'||w==='death')?'bigboom':(/^(multi|mirvc|scatter|tri2)$/.test(w)||r<22)?'bx_small':'boom';sfx(T)}
+function fireSnd(w){w=w||'basic';const T=/^(multi|homing|homing0|mirv|triple|air|death)$/.test(w)?'fx_missile':/^gas/.test(w)?'fx_gas':/^(fire|napalm)$/.test(w)?'fx_flame':w==='nuke'?'fx_heavy':w==='leap'?'fx_boing':w==='scatter'?'fx_shot':w==='drill'?'fx_drill':w==='shock'?'fx_shock':/^dirt/.test(w)?'fx_dirt':'fire';sfx(T)}
+function boomSnd(w,r){w=w||'';const T=/^gas/.test(w)?'bx_gas':/^(fire|napalm)$/.test(w)?'bx_fire':/^dirt/.test(w)?'bx_dirt':w==='bolt'?'bx_zap':w==='shock'?'bx_shock':w==='drill'?'bx_under':(r>50||w==='nuke'||w==='death')?'bigboom':(/^(multi|mirvc|scatter|tri2)$/.test(w)||r<22)?'bx_small':'boom';sfx(T)}
 // 이동 소리: 탱크는 낮은 엔진·바퀴 덜컹, 유니콘은 또각또각 발굽
 const ENG={g:null,hoofT:0};
 function moveSnd(dt){let mv=!!(G&&G.tanks&&G.me&&G.me.alive&&G.cur===G.me&&G.state==='aim'&&moveDir&&!QZ&&(G.me.fuel||0)>0);
@@ -911,6 +918,9 @@ const WEAPONS={
  fire:{name:'화염 폭탄',dmg:12,r:22,price:220,pack:1,gas:1,desc:'떨어진 땅에 불길(폭 200) 10차례 · 그 위에서 플레이하면 피해 10 · 바람에 조금 밀림'},
  big:{name:'대형폭탄',dmg:48,r:56,price:120,pack:2,desc:'넓고 강한 폭발'},
  dig:{name:'땅파기탄',dmg:8,r:78,price:60,pack:3,desc:'큰 구멍! 피해는 약해요'},
+ drill:{name:'드릴탄',dmg:36,r:32,price:120,pack:2,desc:'땅에 닿으면 뚫고 들어가 땅속에서 펑! 숨은 적에게'},
+ shock:{name:'충격파탄',dmg:10,r:22,shock:190,price:110,pack:2,desc:'피해는 작지만 주변 탱크를 멀리 날려 보내요'},
+ drillt:{name:'드릴 굴',dmg:0,r:9,price:0,pack:0,hidden:true,desc:''},
  mirv:{name:'분열탄',dmg:20,r:26,price:180,pack:1,desc:'가장 높은 곳에서 5발로 갈라짐'},
  roller:{name:'굴림탄',dmg:34,r:34,price:80,pack:2,desc:'땅에 닿으면 굴러가다 터짐'},
  dirtS:{name:'흙폭탄 소',dmg:0,r:36,price:40,pack:3,dirt:true,desc:'작은 흙더미 · 길 막기, 발판 만들기'},
@@ -926,7 +936,7 @@ const WEAPONS={
  tri2:{name:'2차 폭발',dmg:24,r:46},tri3:{name:'3차 폭발',dmg:26,r:60},
  bolt:{name:'번개',dmg:18,r:24},meteor:{name:'운석',dmg:26,r:44},lava:{name:'용암',dmg:14,r:22}
 };
-const WORDER=['basic','scatter','mid','multi','homing','gasS','gasM','gasL','fire','big','dig','roller','mirv','dirtS','dirt','dirtL','triple','leap','napalm','air','death','nuke'];
+const WORDER=['basic','scatter','mid','multi','homing','gasS','gasM','gasL','fire','big','dig','drill','shock','roller','mirv','dirtS','dirt','dirtL','triple','leap','napalm','air','death','nuke'];
 const SUPER=['triple','leap','napalm','air','death','nuke','dirtL'];
 const ITEMS={
  repairS:{name:'수리 키트 소',desc:'체력 15 회복 · 수리는 한 턴에 한 번',price:50,heal:15},
@@ -1138,13 +1148,13 @@ function twisterStep(p, h, list, rand, onEvt, wind) {
 /* ===== 환경 요소 12종 (회오리 말고) — 혼자 하기·서버가 함께 씀 =====
    C = {WW, WH, kind, R, wind, isSolid(x,y), spawn({x,y,vx,vy,w}), text(x,y,s,c,z), fill(x1,y1,x2,y2), clear(x1,y1,x2,y2)} */
 const ENV_INFO = { cloud: '⚡ 번개 구름', meteor: '☄️ 운석 경보', bridge: '🌈 무지개 다리', hole: '🌀 블랙홀', gust: '💨 돌풍 띠', crystal: '🪞 반사 수정',
-  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥' };
+  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥', frost: '❄️ 냉기 기둥' };
 const ENV_ONE = ['tide', 'volcano', 'ice', 'boss'];   // 한 번에 하나만
 const ENV_PRIZES = ['air', 'triple', 'napalm', 'death', 'leap', 'nuke'];
 function envNew() { return { list: [], seq: 1, water: null }; }
 function envPool(kind) {
-  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3]];
-  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4]];
+  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3], ['frost', 3]];
+  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4], ['frost', 4]];
   if (!['hills', 'scorched', 'sphinx'].includes(kind)) p.push(['tide', 2]);
   if (['hills', 'scorched', 'sphinx', 'canyon', 'grave', 'towers', 'sky'].includes(kind)) p.push(['volcano', 2], ['ice', 2]);
   return p;
@@ -1182,6 +1192,7 @@ function envMake(k, st, C) {
     case 'gust': return { t: k, id, y: Math.round(rand(WH * 0.15, WH * 0.5)), hh: 45, dir: R() < 0.5 ? -1 : 1, pow: 750, life: 3 };
     // 불기둥(포트리스2): 땅에서 하늘 끝까지 솟은 불. 지나간 포탄은 길·속도는 그대로, 피해만 2배 (움직임 방해 없음)
     case 'pillar': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
+    case 'frost': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
     case 'crystal': { const a = envAir(C, 44, WW * 0.15, WW * 0.85, 140, WH * 0.7); return a ? { t: k, id, x: a.x, y: a.y, r: 30, hp: 3, life: 6 } : null; }
     case 'tide': return { t: k, id, step: 34, life: 4, first: 1 };
     case 'volcano': {
@@ -1236,7 +1247,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배' }[k];
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k];
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -1250,6 +1261,7 @@ function envStep(p, h, st, on) {
     if (o.gone) continue;
     switch (o.t) {
       case 'gust': if (Math.abs(p.y - o.y) < o.hh) p.vx += o.dir * o.pow * h; break;
+      case 'frost': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if (!p.frost) { p.frost = 1; if (on) on('frost', o, p); } } break;
       case 'pillar': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if ((p.dmgX || 1) < 2) { p.dmgX = 2; if (on) on('pillar', o, p); } } break;
       case 'hole': if (!p.envCd) { let dx = null, dy = null; if (Math.hypot(p.x - o.ax, p.y - o.ay) < 26) { dx = o.bx; dy = o.by; } else if (Math.hypot(p.x - o.bx, p.y - o.by) < 26) { dx = o.ax; dy = o.ay; }
           if (dx !== null) { const sp = Math.hypot(p.vx, p.vy) || 1; p.x = dx + p.vx / sp * 30; p.y = dy + p.vy / sp * 30; p.envCd = 0.4; if (on) on('hole', o, p); return 2; } } break;
@@ -1525,7 +1537,7 @@ function nextTurn(first){
       if(G.cycle>G.maxCycles){endRound('time');return}}}
   G.turn=idx;G.turnUsed=0;G.shotExtra=0;G.charged=false;const t=G.tanks[idx];G.cur=t;wordTipNext();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
-  G.state='aim';G.timer=t.isAI?99:20;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;setTimeout(()=>{if(G&&G.cur===t&&G.state==='aim')turnBannerFor(t)},350);G.shots=1;G.scope=false;G.double=false;G.teleArm=false;G.warp=false;G.repairUsed=false;t.fuel=t.fuelMax;
+  G.state='aim';G.timer=t.isAI?99:20;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;setTimeout(()=>{if(G&&G.cur===t&&G.state==='aim')turnBannerFor(t)},350);G.shots=1;G.scope=false;G.double=false;G.teleArm=false;G.warp=false;G.repairUsed=false;t.fuel=t.fuelMax;for(const o of G.tanks)o.iceT=0;if(t.frozen){t.frozen=0;t.iceT=1;t.fuel=0;addText(t.x,t.y-80,t===G.me?'🧊 얼어서 이번 차례엔 못 움직여요 (발사는 돼요)':'🧊 얼어서 못 움직여요','#cff4ff',2,18)}
   G.wind=clamp((G.wind||0)*0.4+rand(-0.8,0.8),-1,1)*WINDMAX;
   { const before=G.twisters.length;twisterTurn(G.twisters,WW,surfTop,G.wind,rand,()=>G.twSeq++);const nw=G.twisters[G.twisters.length-1];
     if(G.twisters.length>before&&nw)addText(nw.x,nw.base-nw.h-30,nw.fire?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',nw.fire?'#ffb347':'#e8f4ff',2.4,22)}
@@ -1575,6 +1587,7 @@ function updProj(p,dt){
   if(p.mode==='roll')return updRoll(p,dt);
   const sp=Math.hypot(p.vx,p.vy);const n=Math.max(1,Math.ceil(sp*dt/3));const h=dt/n;
   for(let i=0;i<n;i++){
+    if(p.drilling){drillStepS(p,h);if(p.dead)return;continue}
     if(G.twisters&&G.twisters.length&&twisterStep(p,h,G.twisters,rand,twEvt,G.wind)){p.age+=h;if(p.track&&(i%2===0))p.track.push(p.x,p.y);continue}
     if(G.env&&(G.env.list.length||G.env.water!=null)){const er=envStep(p,h,G.env,envFx);if(er===1){explode(p);return}if(er===3){p.dead=true;splashFx(p.x,G.env.water);return}}
     const pvy=p.vy;if(!homingStep(p,h,G.tanks,G.teamMode,(q,t)=>{addText(q.x,q.y-22,'🎯 유도!','#7dffb1',0.9,18);sfx('fire')})){p.vx+=G.wind*h;p.vy+=GRAV*h;p.x+=p.vx*h;p.y+=p.vy*h;p.age+=h}
@@ -1582,12 +1595,30 @@ function updProj(p,dt){
     if(p.w==='death'&&pvy<0&&p.vy>=0){p.w='deathc';for(let k=-5;k<=5;k++)if(k)G.proj.push({x:p.x,y:p.y,vx:p.vx+k*42,vy:p.vy+rand(-30,30),w:'deathc',owner:p.owner,age:1,trail:[],mode:'fly'});addText(p.x,p.y-30,'대분열!!','#ffd43b',1.2,26);G.shake=8}
     if(p.x<-300||p.x>WW+300||p.y>WH+60){p.dead=true;if(p.warp)addText(p.owner.x,p.owner.y-50,'이동 실패 (맵 밖)','#fff',1.2,16);return}
     if(p.w!=='napf'&&tankHit(p)){explode(p);return}
-    if(isSolid(p.x,p.y)){if(p.w==='roller'){startRoll(p);return}if(p.w==='napf'){startRoll(p);p.rollMax=rand(0.4,1.4);p.rollSpeed=110;return}explode(p);return}
+    if(isSolid(p.x,p.y)){if(p.w==='drill'&&!p.drilled){startDrillS(p);continue}if(p.w==='roller'){startRoll(p);return}if(p.w==='napf'){startRoll(p);p.rollMax=rand(0.4,1.4);p.rollSpeed=110;return}explode(p);return}
     if(p.w==='airb'&&p.y<0)continue;
     if(p.track&&(i%2===0))p.track.push(p.x,p.y);
   }
   p.trail.push(p.x,p.y);if(p.trail.length>40)p.trail.splice(0,2);
 }
+/* 🔩 드릴탄 (서버 engine.js와 같은 규칙) */
+function startDrillS(p){const L=Math.hypot(p.vx,p.vy)||1;p.dx=p.vx/L;p.dy=p.vy/L;if(p.dy<0.25){p.dy=0.25;const k=Math.hypot(p.dx,p.dy);p.dx/=k;p.dy/=k}p.drilling=true;p.drilled=true;p.dleft=190;p.dacc=0;p.vx=p.dx*300;p.vy=p.dy*300;drillStartFx(p.x,p.y)}
+function drillStepS(p,h){const st=300*h;p.x+=p.dx*st;p.y+=p.dy*st;p.age+=h;p.dleft-=st;p.dacc+=st;
+  if(p.dacc>=7){p.dacc=0;carve(p.x,p.y,9);drillDust(p.x,p.y)}
+  if(p.x<0||p.x>=WW||p.y>WH){p.dead=true;return}
+  if(tankHit(p)||p.dleft<=0){p.drilling=false;explode(p)}}
+function drillStartFx(x,y){if(!G)return;addText(x,y-34,'🔩 드르륵!','#ffe08a',1,18);sfx('drill');G.shake=Math.max(G.shake||0,5)}
+function drillDust(x,y){if(!G)return;carve(x,y,9);const th=theme||{};for(let i=0;i<3;i++)G.parts.push({kind:'chunk',x,y,vx:rand(-120,120),vy:rand(-160,-40),life:0.7,max:0.7,size:rand(2,5),color:th.d1||'#8b5a2b',grav:700,vr:rand(-10,10)});G.shake=Math.max(G.shake||0,2)}
+/* 💨 충격파: 커다란 고리가 퍼짐 */
+function shockFx(x,y,R){if(!G)return;(G.rings||(G.rings=[])).push({x,y,R,t0:performance.now()});G.shake=Math.max(G.shake||0,14);addText(x,y-60,'💨 충격파!','#e6f4ff',1.3,24)}
+function drawRings(){if(!G||!G.rings||!G.rings.length)return;const now=performance.now();G.rings=G.rings.filter(r=>{const t=(now-r.t0)/1000;if(t>0.9)return false;const k=t/0.9;
+  ctx.save();ctx.globalAlpha=(1-k)*0.9;ctx.strokeStyle='#ffffff';ctx.lineWidth=14*(1-k)+2;ctx.beginPath();ctx.arc(r.x,r.y,r.R*1.1*(0.15+0.85*Math.sqrt(k)),0,7);ctx.stroke();
+  ctx.globalAlpha=(1-k)*0.5;ctx.strokeStyle='#9fd8ff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(r.x,r.y,r.R*0.75*(0.1+0.9*k),0,7);ctx.stroke();ctx.restore();return true})}
+/* 🧊 얼음: 맞은 탱크에 얼음 조각, 얼어 있는 동안 얼음 덩어리를 그림 */
+function freezeFx(t){if(!G)return;for(let i=0;i<16;i++)G.parts.push({kind:'chunk',x:t.x+rand(-12,12),y:t.y-12,vx:rand(-140,140),vy:rand(-220,-60),life:1,max:1,size:rand(3,6),color:i%2?'#dff6ff':'#9fd8ff',grav:600,vr:rand(-12,12)});sfx('freeze')}
+function drawIce(t){if(!(t.frozen||t.iceT)||!t.alive)return;const now=performance.now()/1000;ctx.save();ctx.globalAlpha=0.55;ctx.fillStyle='#bfeaff';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(t.x-22,t.y-34,44,36,7);ctx.fill();ctx.globalAlpha=0.9;ctx.stroke();
+  ctx.globalAlpha=0.8;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(t.x-14,t.y-28);ctx.lineTo(t.x-6,t.y-20);ctx.moveTo(t.x+8,t.y-30);ctx.lineTo(t.x+14,t.y-24);ctx.stroke();
+  ctx.globalAlpha=0.6+0.4*Math.sin(now*5);ctx.font='16px system-ui';ctx.textAlign='center';ctx.fillText('❄️',t.x+18,t.y-36);ctx.restore()}
 function startRoll(p){let n=0;while(isSolid(p.x,p.y)&&n<14){p.y--;n++}p.mode='roll';p.rollT=0;
   const l=surfaceAt(p.x-12,p.y),r=surfaceAt(p.x+12,p.y);p.dir=Math.abs(l-r)>3?(l>r?-1:1):(Math.sign(p.vx)||1)}
 function surfTopS(x){x=Math.round(Math.max(0,Math.min(WW-1,x)));for(let y=0;y<WH;y++)if(isSolid(x,y))return y;return WH}
@@ -1631,7 +1662,9 @@ function explode(p){
   for(let i=0;i<14;i++)G.parts.push({x:p.x+rand(-W.r/2,W.r/2),y:p.y+rand(-W.r/2,W.r/2),vx:rand(-30,30),vy:rand(-60,-20),life:1.2,max:1.2,size:rand(8,16),color:'rgba(80,80,80,.5)',grav:-30});
   envBlast(G.env,p.x,p.y,W.r,W.dmg*(p.owner.dmgMul||1)*(p.dmgX||1),p.owner,envFx);
   for(const [t,dmg,cov] of hits){if(cov<0.8)addText(t.x,t.y-76,'엄폐! 피해 '+Math.round((1-cov)*100)+'% 줄임','#bfe2ff',1.4,14);hurt(t,dmg,p.owner.env?null:p.owner);
-    if(t.alive&&envOnIce(G.env,t)){t.vx=(t.x>=p.x?1:-1)*240;t.vy=-170;t.air=true;t.peak=t.y;t.y-=2;addText(t.x,t.y-90,'🧊 미끄러져 날아감!','#cff4ff',1.2,16)}}
+    if(t.alive&&envOnIce(G.env,t)){t.vx=(t.x>=p.x?1:-1)*240;t.vy=-170;t.air=true;t.peak=t.y;t.y-=2;addText(t.x,t.y-90,'🧊 미끄러져 날아감!','#cff4ff',1.2,16)}
+    if(p.frost&&t.alive){t.frozen=1;freezeFx(t);addText(t.x,t.y-90,'🧊 꽁꽁! 다음 차례에 못 움직여요','#cff4ff',1.6,18)}}
+  if(W.shock){shockFx(p.x,p.y,W.shock);for(const t of G.tanks){if(!t.alive)continue;const d=Math.hypot(t.x-p.x,(t.y-10)-p.y);if(d<W.shock){const k=1-d/W.shock;t.vx=(t.x>=p.x?1:-1)*(120+230*k);t.vy=-(130+230*k);t.air=true;t.peak=t.y;t.y-=2;t.chuteOpen=false;addText(t.x,t.y-70,'💨 날아감!','#e6f4ff',1.2,18)}}}
   if(p.w==='nuke'){for(let i=0;i<70;i++){const a=rand(Math.PI*1.1,Math.PI*1.9),sp=rand(80,420);G.parts.push({x:p.x+rand(-40,40),y:p.y,vx:Math.cos(a)*sp*0.5,vy:Math.sin(a)*sp,life:rand(1,2),max:2,size:rand(14,30),color:i%2?'rgba(255,170,60,.55)':'rgba(90,80,80,.5)',grav:-40})}}
   G.flyT=0;
 }
@@ -1683,6 +1716,7 @@ function envQuizPrize(){const k=ENV_PRIZES[Math.floor(Math.random()*ENV_PRIZES.l
 function envFx(k,o,a,b){
   if(k==='hole'){addText(a.x,a.y-30,'🌀 쑥!','#d9b3ff',1,18);popFx(a.x,a.y,'#b06bff')}
   else if(k==='pillar'){addText(a.x,a.y-30,'🔥 피해 2배!','#ffb347',1.2,18);popFx(a.x,a.y,'#ff8a2a')}
+  else if(k==='frost'){addText(a.x,a.y-30,'❄️ 얼음 포탄!','#bfefff',1.2,18);popFx(a.x,a.y,'#bfefff');sfx('frostin')}
   else if(k==='refl'){addText(o.x,o.y-40,'🪞 팅!','#bff6ff',1,18);popFx(o.x,o.y,'#bff6ff');sfx('ok')}
   else if(k==='crack'){addText(o.x,o.y-40,'🪞 수정이 깨졌어요!','#bff6ff',1.4,20);popFx(o.x,o.y,'#8fe9ff')}
   else if(k==='balloon'){const t=a;popFx(o.x,o.y,'#ffd43b');sfx('coin');
@@ -1715,6 +1749,10 @@ function drawEnv(st){drawGas(st);if(!st||!st.list)return;const now=performance.n
       ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(o.x-o.w,o.base);for(let y=o.base;y>top;y-=40)ctx.lineTo(o.x-o.w*(0.75+0.25*Math.sin(now*7+y*0.03)),y);for(let y=top;y<o.base;y+=40)ctx.lineTo(o.x+o.w*(0.75+0.25*Math.sin(now*6+y*0.035+1)),y);ctx.lineTo(o.x+o.w,o.base);ctx.closePath();ctx.fill();
       for(let i=0;i<10;i++){const yy=o.base-((now*260+i*137)%h);ctx.fillStyle=`rgba(255,${180+((i*37)%60)},80,${0.75*(yy-top)/h})`;ctx.beginPath();ctx.arc(o.x+Math.sin(now*5+i)*o.w*0.5,yy,4+(i%3),0,7);ctx.fill()}
       envLabel(o.x,Math.max(140,o.base-260),`🔥 불기둥 · 피해 2배 (${o.life}차례)`,'#ffb347');break}
+    case 'frost':{const top=-400,h=o.base-top;const g=ctx.createLinearGradient(o.x-o.w,0,o.x+o.w,0);g.addColorStop(0,'rgba(120,200,255,0)');g.addColorStop(0.25,'rgba(140,210,255,.5)');g.addColorStop(0.5,'rgba(230,250,255,.78)');g.addColorStop(0.75,'rgba(140,210,255,.5)');g.addColorStop(1,'rgba(120,200,255,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(o.x-o.w,o.base);for(let y=o.base;y>top;y-=40)ctx.lineTo(o.x-o.w*(0.8+0.2*Math.sin(now*3+y*0.03)),y);for(let y=top;y<o.base;y+=40)ctx.lineTo(o.x+o.w*(0.8+0.2*Math.sin(now*2.6+y*0.035+1)),y);ctx.lineTo(o.x+o.w,o.base);ctx.closePath();ctx.fill();
+      for(let i=0;i<12;i++){const yy=top+((now*90+i*131)%h);ctx.globalAlpha=0.85;ctx.strokeStyle='#fff';ctx.lineWidth=1.6;const xx=o.x+Math.sin(now*2+i*1.7)*o.w*0.55,s=4+(i%3)*1.5;ctx.beginPath();for(let a=0;a<3;a++){const an=a*Math.PI/3+now;ctx.moveTo(xx-Math.cos(an)*s,yy-Math.sin(an)*s);ctx.lineTo(xx+Math.cos(an)*s,yy+Math.sin(an)*s)}ctx.stroke()}ctx.globalAlpha=1;
+      envLabel(o.x,Math.max(140,o.base-260),`❄️ 냉기 기둥 · 맞으면 얼음 (${o.life}차례)`,'#bfefff');break}
     case 'cloud':{ctx.fillStyle=o.cd<=1?'#5b5f73':'#8a8fa3';for(const [dx,dy,r] of [[-50,6,30],[-15,-10,40],[25,-4,34],[55,8,26],[0,12,36]]){ctx.beginPath();ctx.arc(o.x+dx,o.y+dy,r,0,7);ctx.fill()}
       if(o.cd<=1&&Math.sin(now*12)>0){ctx.strokeStyle='#fff27a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(o.x-10,o.y+30);ctx.lineTo(o.x+6,o.y+52);ctx.lineTo(o.x-4,o.y+56);ctx.lineTo(o.x+12,o.y+80);ctx.stroke()}
       envLabel(o.x,o.y-48,`⚡ 번개 구름 (${o.cd}차례 뒤)`,'#fff27a');break}
@@ -2089,7 +2127,7 @@ addEventListener('keyup',e=>{const c=e.code||e.key;if(['ArrowUp','KeyW','ArrowDo
 
 /* ---------- 무기 · 아이템 선택 ---------- */
 // ⚡ 단축 슬롯 4칸 (포트리스2처럼): 사 둔 포탄·아이템을 넣어 두고 한 번 눌러 바로 장전·사용
-const SLOT_IC={basic:'💣',scatter:'🎆',mid:'💥',multi:'🚀',homing:'🎯',gasS:'☠',gasM:'☠',gasL:'☠',fire:'🔥',big:'💣',dig:'⛏',mirv:'✴️',roller:'⚙️',dirtS:'🟫',dirt:'🟫',dirtL:'🟫',triple:'💫',leap:'🐸',napalm:'🔥',air:'✈️',death:'💀',nuke:'☢️',
+const SLOT_IC={basic:'💣',scatter:'🎆',mid:'💥',multi:'🚀',homing:'🎯',gasS:'☠',gasM:'☠',gasL:'☠',fire:'🔥',big:'💣',dig:'⛏',drill:'🔩',shock:'💨',mirv:'✴️',roller:'⚙️',dirtS:'🟫',dirt:'🟫',dirtL:'🟫',triple:'💫',leap:'🐸',napalm:'🔥',air:'✈️',death:'💀',nuke:'☢️',
   repairS:'🩹',repair:'🧰',repairL:'❤️',scope:'🔭',double:'✌️',shield:'🛡',rainbow:'🌈',chute:'🪂',tele:'🌀',warp:'🛸',spider:'🕷',rope:'🕸'};
 function slotsOf(){if(!D.slots||D.slots.length!==4)D.slots=['w:mid','w:multi','i:repairS','i:scope'];return D.slots}
 function slotInfo(v){if(!v)return null;const [t,k]=v.split(':');if(t==='w'&&WEAPONS[k])return{t,k,name:WEAPONS[k].name,cnt:k==='basic'?'∞':(D.ammo[k]||0)};if(t==='i'&&ITEMS[k])return{t,k,name:ITEMS[k].name,cnt:D.items[k]||0};return null}
@@ -2340,7 +2378,7 @@ function drawMush(){if(!G||!G.mush||!G.mush.length)return;const now=performance.
     // 떨어지는 불티
     if(t<3){ctx.fillStyle=`rgba(255,${Math.round(200-heat*120)},60,${fade})`;for(let i=0;i<14;i++){const a=i*0.45+m.seed,d=capR*(0.8+0.6*((t*0.5+i*0.13)%1));ctx.globalAlpha=fade*(1-((t*0.5+i*0.13)%1));ctx.beginPath();ctx.arc(m.x+Math.cos(a)*d,capY+Math.abs(Math.sin(a))*d*0.6+((t*60+i*20)%120),3,0,7);ctx.fill()}}
     ctx.globalAlpha=1;return true})}
-function drawBooms(){drawMush();if(!G||!G.booms||!G.booms.length)return;const now=performance.now();
+function drawBooms(){drawMush();drawRings();if(!G||!G.booms||!G.booms.length)return;const now=performance.now();
   G.booms=G.booms.filter(b=>{const f=Math.floor((now-b.t0)/(b.r>60?95:70));if(f>=7)return false;const im=SPR.boom[f];if(!sprOk(im))return true;const S=Math.max(44,b.r*2.9)*(f===0?0.7:1);const H=S*im.naturalHeight/im.naturalWidth;const rr=Math.max(14,b.r)*(0.7+f*0.22);
     if(f<4){ctx.beginPath();ctx.arc(b.x,b.y,rr,0,7);ctx.lineWidth=7;ctx.strokeStyle=`rgba(0,0,0,${0.45-f*0.1})`;ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=`rgba(255,255,255,${0.95-f*0.2})`;ctx.stroke()}
     ctx.globalAlpha=f>=5?0.85:1;ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=10;ctx.drawImage(im,b.x-S/2,b.y-H*0.55,S,H);ctx.shadowBlur=0;ctx.globalAlpha=1;return true})}
@@ -2472,7 +2510,7 @@ function render(){
   if(G&&G.tanks){
     if(G.ghost&&G.ghost.length>3){ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(G.ghost[0],G.ghost[1]);for(let i=2;i<G.ghost.length;i+=2)ctx.lineTo(G.ghost[i],G.ghost[i+1]);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])}
     drawTwisters(G.twisters);drawEnv(G.env);drawCrates();
-    drawRopes();G.tanks.forEach(drawTank);
+    drawRopes();G.tanks.forEach(drawTank);G.tanks.forEach(drawIce);
     for(const p of G.proj)if(p.w==='napf'){ctx.fillStyle='rgba(255,140,0,.35)';ctx.beginPath();ctx.arc(p.x,p.y-2,11+Math.sin(performance.now()/60+p.x)*3,0,7);ctx.fill()}
     const zp=1/Math.max(0.5,s);
     for(const p of G.proj){ctx.beginPath();for(let i=0;i<p.trail.length;i+=2){i?ctx.lineTo(p.trail[i],p.trail[i+1]):ctx.moveTo(p.trail[i],p.trail[i+1])}ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=4.5*zp;ctx.stroke();ctx.strokeStyle=p.w==='napf'?'rgba(255,120,0,.85)':'rgba(255,255,255,.8)';ctx.lineWidth=2*zp;ctx.stroke();
@@ -2811,7 +2849,7 @@ window.__gt={get G(){return G},get D(){return D},fire:(a,p,w)=>fire(G.me,a,p,w||
 'use strict';
 const GRAV = 520, VMAX = 950, WINDMAX = 150;
 const WSTAT = {
-  basic: { dmg: 30, r: 30 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
+  basic: { dmg: 30, r: 30 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
   mirv: { dmg: 20, r: 26 }, roller: { dmg: 34, r: 34 }, dirtS: { dmg: 0, r: 36, dirt: 1 }, dirt: { dmg: 0, r: 62, dirt: 1 },
   dirtL: { dmg: 0, r: 105, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
   air: { dmg: 20, r: 30 }, death: { dmg: 28, r: 44 }, nuke: { dmg: 90, r: 430 }, mirvc: { dmg: 20, r: 26 },
@@ -2982,13 +3020,13 @@ function twisterStep(p, h, list, rand, onEvt, wind) {
 /* ===== 환경 요소 12종 (회오리 말고) — 혼자 하기·서버가 함께 씀 =====
    C = {WW, WH, kind, R, wind, isSolid(x,y), spawn({x,y,vx,vy,w}), text(x,y,s,c,z), fill(x1,y1,x2,y2), clear(x1,y1,x2,y2)} */
 const ENV_INFO = { cloud: '⚡ 번개 구름', meteor: '☄️ 운석 경보', bridge: '🌈 무지개 다리', hole: '🌀 블랙홀', gust: '💨 돌풍 띠', crystal: '🪞 반사 수정',
-  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥' };
+  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥', frost: '❄️ 냉기 기둥' };
 const ENV_ONE = ['tide', 'volcano', 'ice', 'boss'];   // 한 번에 하나만
 const ENV_PRIZES = ['air', 'triple', 'napalm', 'death', 'leap', 'nuke'];
 function envNew() { return { list: [], seq: 1, water: null }; }
 function envPool(kind) {
-  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3]];
-  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4]];
+  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3], ['frost', 3]];
+  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4], ['frost', 4]];
   if (!['hills', 'scorched', 'sphinx'].includes(kind)) p.push(['tide', 2]);
   if (['hills', 'scorched', 'sphinx', 'canyon', 'grave', 'towers', 'sky'].includes(kind)) p.push(['volcano', 2], ['ice', 2]);
   return p;
@@ -3026,6 +3064,7 @@ function envMake(k, st, C) {
     case 'gust': return { t: k, id, y: Math.round(rand(WH * 0.15, WH * 0.5)), hh: 45, dir: R() < 0.5 ? -1 : 1, pow: 750, life: 3 };
     // 불기둥(포트리스2): 땅에서 하늘 끝까지 솟은 불. 지나간 포탄은 길·속도는 그대로, 피해만 2배 (움직임 방해 없음)
     case 'pillar': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
+    case 'frost': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
     case 'crystal': { const a = envAir(C, 44, WW * 0.15, WW * 0.85, 140, WH * 0.7); return a ? { t: k, id, x: a.x, y: a.y, r: 30, hp: 3, life: 6 } : null; }
     case 'tide': return { t: k, id, step: 34, life: 4, first: 1 };
     case 'volcano': {
@@ -3080,7 +3119,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배' }[k];
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k];
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -3094,6 +3133,7 @@ function envStep(p, h, st, on) {
     if (o.gone) continue;
     switch (o.t) {
       case 'gust': if (Math.abs(p.y - o.y) < o.hh) p.vx += o.dir * o.pow * h; break;
+      case 'frost': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if (!p.frost) { p.frost = 1; if (on) on('frost', o, p); } } break;
       case 'pillar': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if ((p.dmgX || 1) < 2) { p.dmgX = 2; if (on) on('pillar', o, p); } } break;
       case 'hole': if (!p.envCd) { let dx = null, dy = null; if (Math.hypot(p.x - o.ax, p.y - o.ay) < 26) { dx = o.bx; dy = o.by; } else if (Math.hypot(p.x - o.bx, p.y - o.by) < 26) { dx = o.ax; dy = o.ay; }
           if (dx !== null) { const sp = Math.hypot(p.vx, p.vy) || 1; p.x = dx + p.vx / sp * 30; p.y = dy + p.vy / sp * 30; p.envCd = 0.4; if (on) on('hole', o, p); return 2; } } break;
@@ -3356,6 +3396,7 @@ function makeSim(w, tanks, opts) {
     const id = o.id;
     if (k === 'hole') text(a.x, a.y - 30, '🌀 쑥!', '#d9b3ff', 18);
     else if (k === 'pillar') text(a.x, a.y - 30, '🔥 피해 2배!', '#ffb347', 18);
+    else if (k === 'frost') text(a.x, a.y - 30, '❄️ 얼음 포탄!', '#bfefff', 18);
     else if (k === 'refl') { text(o.x, o.y - 40, '🪞 팅!', '#bff6ff', 18); E({ e: 'envset', id, hp: o.hp }); }
     else if (k === 'crack') { text(o.x, o.y - 40, '🪞 수정이 깨졌어요!', '#bff6ff', 20); E({ e: 'envgone', id }); }
     else if (k === 'balloon') { const t = a; if (o.prize === 'gold') goldFor(t, '황금 풍선', 200); else if (t.isAI && t.ammo) t.ammo[o.prize] = (t.ammo[o.prize] || 0) + 1; E({ e: 'prize', i: t.i, item: o.prize, src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y) }); }
@@ -3412,6 +3453,7 @@ function makeSim(w, tanks, opts) {
     if (p.mode === 'roll') return updRoll(p, dt);
     const sp = Math.hypot(p.vx, p.vy); const n = Math.max(1, Math.ceil(sp * dt / 3)); const h = dt / n;
     for (let i = 0; i < n; i++) {
+      if (p.drilling) { drillStep(p, h); if (p.dead) return; continue; }
       if (S.twisters.length && twisterStep(p, h, S.twisters, rand, twEvt, S.wind)) { p.age += h; continue; }
       if (S.env.list.length || S.env.water != null) { const er = envStep(p, h, S.env, envFx); if (er === 1) { explode(p); return; } if (er === 3) { p.dead = true; E({ e: 'splash', x: Math.round(p.x), y: Math.round(S.env.water) }); return; } }
       const pvy = p.vy; if (!homingStep(p, h, tanks, S.teamMode, q => text(q.x, q.y - 22, '🎯 유도!', '#7dffb1', 18))) { p.vx += S.wind * h; p.vy += GRAV * h; p.x += p.vx * h; p.y += p.vy * h; p.age += h; }
@@ -3419,9 +3461,15 @@ function makeSim(w, tanks, opts) {
       if (p.w === 'death' && pvy < 0 && p.vy >= 0) { p.w = 'deathc'; for (let k = -5; k <= 5; k++) if (k) S.proj.push(mkP({ x: p.x, y: p.y, vx: p.vx + k * 42, vy: p.vy + rand(-30, 30), w: 'deathc', owner: p.owner, age: 1 })); E({ e: 'split', x: Math.round(p.x), y: Math.round(p.y), big: 1 }); }
       if (p.x < -300 || p.x > WW + 300 || p.y > WH + 60) { p.dead = true; if (p.warp) text(p.owner.x, p.owner.y - 50, '이동 실패 (맵 밖)'); return; }
       if (p.w !== 'napf' && tankHit(p)) { explode(p); return; }
-      if (isSolid(p.x, p.y)) { if (p.w === 'roller') { startRoll(p); return; } if (p.w === 'napf') { startRoll(p); p.rollMax = rand(0.4, 1.4); p.rollSpeed = 110; return; } explode(p); return; }
+      if (isSolid(p.x, p.y)) { if (p.w === 'drill' && !p.drilled) { startDrill(p); continue; } if (p.w === 'roller') { startRoll(p); return; } if (p.w === 'napf') { startRoll(p); p.rollMax = rand(0.4, 1.4); p.rollSpeed = 110; return; } explode(p); return; }
     }
   }
+  /* 🔩 드릴탄: 땅에 닿으면 그 방향으로 땅을 뚫고 190만큼 들어가 땅속에서 폭발 */
+  function startDrill(p) { const L = Math.hypot(p.vx, p.vy) || 1; p.dx = p.vx / L; p.dy = p.vy / L; if (p.dy < 0.25) { p.dy = 0.25; const k = Math.hypot(p.dx, p.dy); p.dx /= k; p.dy /= k; } p.drilling = true; p.drilled = true; p.dleft = 190; p.dacc = 0; p.vx = p.dx * 300; p.vy = p.dy * 300; E({ e: 'drill', x: Math.round(p.x), y: Math.round(p.y) }); }
+  function drillStep(p, h) { const st = 300 * h; p.x += p.dx * st; p.y += p.dy * st; p.age += h; p.dleft -= st; p.dacc += st;
+    if (p.dacc >= 7) { p.dacc = 0; carveW(w, p.x, p.y, 9); E({ e: 'boom', x: +p.x.toFixed(1), y: +p.y.toFixed(1), r: 9, w: 'drillt' }); }
+    if (p.x < 0 || p.x >= WW || p.y > WH) { p.dead = true; return; }
+    if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
   function warpLand(p) {
     p.dead = true; const o = p.owner; if (!o.alive) return; let x = clamp(p.x, 20, WW - 20), y = Math.min(p.y, WH - 2), k = 0;
     while ((isSolid(x, y - 2) || isSolid(x, y - 24)) && k < 120) { y--; k++; }
@@ -3444,7 +3492,9 @@ function makeSim(w, tanks, opts) {
     carveW(w, p.x, p.y, W.r);
     E({ e: 'boom', x: +p.x.toFixed(2), y: +p.y.toFixed(2), r: W.r, w: p.w });
     envBlast(S.env, p.x, p.y, W.r, W.dmg * (p.owner.dmgMul || 1) * (p.dmgX || 1), p.owner, envFx);
-    for (const [t, dmg, cov] of hits) { hurt(t, dmg, p.owner.env ? null : p.owner, cov); if (t.alive && envOnIce(S.env, t)) { t.vx = (t.x >= p.x ? 1 : -1) * 240; t.vy = -170; t.air = true; t.peak = t.y; t.y -= 2; } }
+    for (const [t, dmg, cov] of hits) { hurt(t, dmg, p.owner.env ? null : p.owner, cov); if (t.alive && envOnIce(S.env, t)) { t.vx = (t.x >= p.x ? 1 : -1) * 240; t.vy = -170; t.air = true; t.peak = t.y; t.y -= 2; }
+      if (p.frost && t.alive) { t.frozen = 1; E({ e: 'frozen', i: t.i }); text(t.x, t.y - 90, '🧊 꽁꽁! 다음 차례에 못 움직여요', '#cff4ff', 18); } }
+    if (W.shock) { E({ e: 'shock', x: Math.round(p.x), y: Math.round(p.y), R: W.shock }); for (const t of tanks) { if (!t.alive) continue; const d = Math.hypot(t.x - p.x, (t.y - 10) - p.y); if (d < W.shock) { const k = 1 - d / W.shock; t.vx = (t.x >= p.x ? 1 : -1) * (120 + 230 * k); t.vy = -(130 + 230 * k); t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; text(t.x, t.y - 70, '💨 날아감!', '#e6f4ff', 18); } } }
   }
 
   /* ---- 탱크 낙하 (혼자 하기 tankPhysics와 같음) ---- */
@@ -3931,7 +3981,7 @@ function buildTerrain(world){
 function mkTank(v,players){const p=players[v.i]||(players[v.i]={name:v.name,points:0,kills:0,dmg:0,isAI:v.isAI});
   return {i:v.i,uid:v.uid,p,team:v.team,name:v.name,color:v.color,isAI:v.isAI,x:v.x,y:v.y,vx:0,vy:0,air:false,peak:v.y,hp:v.hp,hpMax:v.hpMax,alive:v.alive,angle:v.angle,
     dmgMul:v.dmgMul,fuelMax:v.fuelMax,fuel:0,shield:v.shield,rainbow:v.rainbow,chute:v.chute,spider:v.spider,rot:v.rot||0,roundKills:v.roundKills||0,tier:v.tier||null,skin:v.skin||'tank',lastHit:null,deathOrder:0,tx:v.x,ty:v.y}}
-function setFromView(t,v){Object.assign(t,{x:v.x,y:v.y,tx:v.x,ty:v.y,hp:v.hp,alive:v.alive,shield:v.shield,rainbow:v.rainbow,chute:v.chute,spider:v.spider,rot:v.rot||0,isAI:v.isAI});if(t!==G.me||G.cur!==G.me)t.angle=v.angle;t.vx=0;t.vy=0;t.air=false}
+function setFromView(t,v){Object.assign(t,{x:v.x,y:v.y,tx:v.x,ty:v.y,hp:v.hp,alive:v.alive,shield:v.shield,rainbow:v.rainbow,chute:v.chute,spider:v.spider,rot:v.rot||0,isAI:v.isAI,frozen:v.frozen||0});if(t!==G.me||G.cur!==G.me)t.angle=v.angle;t.vx=0;t.vy=0;t.air=false}
 
 function onRound(info){
   BT.eng=!!(ON.room&&ON.room.data==='eng');
@@ -3955,7 +4005,7 @@ function onTurn(m){if(!G||!G.online)return;finishPlay();if(typeof wordTipNext===
   const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.order=m.order||[];G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
   G.state=(t===G.me&&t.isAI)?'wait':'aim';G.scope=false;G.double=false;G.warp=false;G.teleArm=false;G.repairUsed=false;aim=null;closeTray();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
-  t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';
+  t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';for(const o of G.tanks)o.iceT=0;if(m.frz){t.frozen=0;t.iceT=1;t.fuel=0;addText(t.x,t.y-80,t===G.me?'🧊 얼어서 이번 차례엔 못 움직여요 (발사는 돼요)':'🧊 얼어서 못 움직여요','#cff4ff',2,18)}
   if(m.extra){if(m.extra.survive&&G.me.alive&&!G.me.isAI)myGold('생존',m.extra.survive);
     if(m.extra.crate){const c={id:m.extra.crate.id,x:m.extra.crate.x,y:mapKind==='wcave'?m.extra.crate.y-200:-60,ty:m.extra.crate.y,landed:false};G.crates.push(c);if(mapKind!=='wcave'&&typeof deliverCrate==='function')deliverCrate(c);else addText(t.x,t.y-90,'하늘에서 보급 상자가 내려와요!','#ffd43b',2,18)}}
   if(t===G.me&&!t.isAI){sfx('ok');if(mapView){cam.z=mapView.z;mapView=null;$('#bMap').textContent='🗺 전체 맵'}G.panHold=0}
@@ -3964,6 +4014,7 @@ function myGold(l,a){if(a<=0)return;G.roundGold[l]=(G.roundGold[l]||0)+a;G.round
 
 /* ---- 사건 하나 보여 주기 (폭발 · 피해 · 격파 · 상자 · 골드) ---- */
 function boomFx(e){const W=WEAPONS[e.w]||{r:e.r};const r=e.r;
+  if(e.w==='drillt'){drillDust(e.x,e.y);return}
   if(e.dirt){addDirt(e.x,e.y,r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-e.x,t.y-10-e.y)<r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(r*0.5);i++)G.parts.push({x:e.x,y:e.y,vx:rand(-r*2,r*2),vy:rand(-r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,r/8);sfx('boom');return}
   carve(e.x,e.y,r);addBoomSprite(e.x,e.y,r);G.shake=Math.max(G.shake||0,Math.min(e.w==='nuke'?30:18,r/3));boomSnd(e.w,r);
@@ -3985,6 +4036,9 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
       if(e.why==='fall'){const wy=G.env&&G.env.water!=null?G.env.water:WH;addText(t.x,wy-40,'풍덩! 물에 빠졌어요','#bfe9ff',1.6,22);for(let i=0;i<24;i++)G.parts.push({x:t.x,y:WH-10,vx:rand(-140,140),vy:rand(-320,-120),life:0.8,max:0.8,size:rand(3,7),color:'#bfe9ff',grav:600})}
       addText(t.x,Math.min(t.y,WH-40)-70,t===G.me?'내 탱크 격파…':'격파!','#fff',1.6,24);G.shake=16;sfx('bigboom');
       for(let i=0;i<50;i++){const a=rand(0,7),s=rand(60,380);G.parts.push({x:t.x,y:Math.min(t.y,WH)-10,vx:Math.cos(a)*s,vy:Math.sin(a)*s-100,life:rand(0.6,1.2),max:1.2,size:rand(3,9),color:i%3?t.color:'#ffb347',grav:400})}break}
+    case 'drill':drillStartFx(e.x,e.y);break;
+    case 'shock':shockFx(e.x,e.y,e.R);break;
+    case 'frozen':if(t){t.frozen=1;freezeFx(t)}break;
     case 'split':addText(e.x,e.y-(e.big?30:20),e.big?'대분열!!':'분열!',e.big?'#ffd43b':'#fff',e.big?1.2:0.8,e.big?26:16);if(e.big)G.shake=8;break;
     case 'warp':if(!t)break;for(let i=0;i<16;i++)G.parts.push({x:e.x,y:e.y-10,vx:rand(-90,90),vy:rand(-90,90),life:0.6,max:0.6,size:5,color:'#c9a6ff',grav:0});addText(e.x,e.y-50,'도착!','#c9a6ff',1.2,18);sfx('ok');break;
     case 'crate':{const c=G.crates.find(c=>c.id===e.id);G.crates=G.crates.filter(c=>c.id!==e.id);const k=e.item;let label=k==='gold'?'+150G':k==='repair'?'수리 키트 중':NAMEW(k);

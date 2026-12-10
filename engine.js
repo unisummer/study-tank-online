@@ -9,7 +9,7 @@
 'use strict';
 const GRAV = 520, VMAX = 950, WINDMAX = 150;
 const WSTAT = {
-  basic: { dmg: 30, r: 30 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
+  basic: { dmg: 30, r: 30 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
   mirv: { dmg: 20, r: 26 }, roller: { dmg: 34, r: 34 }, dirtS: { dmg: 0, r: 36, dirt: 1 }, dirt: { dmg: 0, r: 62, dirt: 1 },
   dirtL: { dmg: 0, r: 105, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
   air: { dmg: 20, r: 30 }, death: { dmg: 28, r: 44 }, nuke: { dmg: 90, r: 430 }, mirvc: { dmg: 20, r: 26 },
@@ -180,13 +180,13 @@ function twisterStep(p, h, list, rand, onEvt, wind) {
 /* ===== 환경 요소 12종 (회오리 말고) — 혼자 하기·서버가 함께 씀 =====
    C = {WW, WH, kind, R, wind, isSolid(x,y), spawn({x,y,vx,vy,w}), text(x,y,s,c,z), fill(x1,y1,x2,y2), clear(x1,y1,x2,y2)} */
 const ENV_INFO = { cloud: '⚡ 번개 구름', meteor: '☄️ 운석 경보', bridge: '🌈 무지개 다리', hole: '🌀 블랙홀', gust: '💨 돌풍 띠', crystal: '🪞 반사 수정',
-  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥' };
+  tide: '🌊 밀물', volcano: '🌋 화산', ice: '🧊 빙판', balloon: '🎁 황금 풍선', qbox: '❓ 퀴즈 상자', boss: '👑 보스 비행선', pillar: '🔥 불기둥', frost: '❄️ 냉기 기둥' };
 const ENV_ONE = ['tide', 'volcano', 'ice', 'boss'];   // 한 번에 하나만
 const ENV_PRIZES = ['air', 'triple', 'napalm', 'death', 'leap', 'nuke'];
 function envNew() { return { list: [], seq: 1, water: null }; }
 function envPool(kind) {
-  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3]];
-  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4]];
+  if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3], ['frost', 3]];
+  const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4], ['frost', 4]];
   if (!['hills', 'scorched', 'sphinx'].includes(kind)) p.push(['tide', 2]);
   if (['hills', 'scorched', 'sphinx', 'canyon', 'grave', 'towers', 'sky'].includes(kind)) p.push(['volcano', 2], ['ice', 2]);
   return p;
@@ -224,6 +224,7 @@ function envMake(k, st, C) {
     case 'gust': return { t: k, id, y: Math.round(rand(WH * 0.15, WH * 0.5)), hh: 45, dir: R() < 0.5 ? -1 : 1, pow: 750, life: 3 };
     // 불기둥(포트리스2): 땅에서 하늘 끝까지 솟은 불. 지나간 포탄은 길·속도는 그대로, 피해만 2배 (움직임 방해 없음)
     case 'pillar': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
+    case 'frost': { const x = Math.round(rand(WW * 0.12, WW * 0.88)); return { t: k, id, x, base: envSurf(C, x), w: 34, life: 4 }; }
     case 'crystal': { const a = envAir(C, 44, WW * 0.15, WW * 0.85, 140, WH * 0.7); return a ? { t: k, id, x: a.x, y: a.y, r: 30, hp: 3, life: 6 } : null; }
     case 'tide': return { t: k, id, step: 34, life: 4, first: 1 };
     case 'volcano': {
@@ -278,7 +279,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배' }[k];
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k];
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -292,6 +293,7 @@ function envStep(p, h, st, on) {
     if (o.gone) continue;
     switch (o.t) {
       case 'gust': if (Math.abs(p.y - o.y) < o.hh) p.vx += o.dir * o.pow * h; break;
+      case 'frost': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if (!p.frost) { p.frost = 1; if (on) on('frost', o, p); } } break;
       case 'pillar': if (Math.abs(p.x - o.x) < o.w && p.y < o.base + 10 && !(p.pil && p.pil[o.id])) { (p.pil || (p.pil = {}))[o.id] = 1; if ((p.dmgX || 1) < 2) { p.dmgX = 2; if (on) on('pillar', o, p); } } break;
       case 'hole': if (!p.envCd) { let dx = null, dy = null; if (Math.hypot(p.x - o.ax, p.y - o.ay) < 26) { dx = o.bx; dy = o.by; } else if (Math.hypot(p.x - o.bx, p.y - o.by) < 26) { dx = o.ax; dy = o.ay; }
           if (dx !== null) { const sp = Math.hypot(p.vx, p.vy) || 1; p.x = dx + p.vx / sp * 30; p.y = dy + p.vy / sp * 30; p.envCd = 0.4; if (on) on('hole', o, p); return 2; } } break;
@@ -554,6 +556,7 @@ function makeSim(w, tanks, opts) {
     const id = o.id;
     if (k === 'hole') text(a.x, a.y - 30, '🌀 쑥!', '#d9b3ff', 18);
     else if (k === 'pillar') text(a.x, a.y - 30, '🔥 피해 2배!', '#ffb347', 18);
+    else if (k === 'frost') text(a.x, a.y - 30, '❄️ 얼음 포탄!', '#bfefff', 18);
     else if (k === 'refl') { text(o.x, o.y - 40, '🪞 팅!', '#bff6ff', 18); E({ e: 'envset', id, hp: o.hp }); }
     else if (k === 'crack') { text(o.x, o.y - 40, '🪞 수정이 깨졌어요!', '#bff6ff', 20); E({ e: 'envgone', id }); }
     else if (k === 'balloon') { const t = a; if (o.prize === 'gold') goldFor(t, '황금 풍선', 200); else if (t.isAI && t.ammo) t.ammo[o.prize] = (t.ammo[o.prize] || 0) + 1; E({ e: 'prize', i: t.i, item: o.prize, src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y) }); }
@@ -610,6 +613,7 @@ function makeSim(w, tanks, opts) {
     if (p.mode === 'roll') return updRoll(p, dt);
     const sp = Math.hypot(p.vx, p.vy); const n = Math.max(1, Math.ceil(sp * dt / 3)); const h = dt / n;
     for (let i = 0; i < n; i++) {
+      if (p.drilling) { drillStep(p, h); if (p.dead) return; continue; }
       if (S.twisters.length && twisterStep(p, h, S.twisters, rand, twEvt, S.wind)) { p.age += h; continue; }
       if (S.env.list.length || S.env.water != null) { const er = envStep(p, h, S.env, envFx); if (er === 1) { explode(p); return; } if (er === 3) { p.dead = true; E({ e: 'splash', x: Math.round(p.x), y: Math.round(S.env.water) }); return; } }
       const pvy = p.vy; if (!homingStep(p, h, tanks, S.teamMode, q => text(q.x, q.y - 22, '🎯 유도!', '#7dffb1', 18))) { p.vx += S.wind * h; p.vy += GRAV * h; p.x += p.vx * h; p.y += p.vy * h; p.age += h; }
@@ -617,9 +621,15 @@ function makeSim(w, tanks, opts) {
       if (p.w === 'death' && pvy < 0 && p.vy >= 0) { p.w = 'deathc'; for (let k = -5; k <= 5; k++) if (k) S.proj.push(mkP({ x: p.x, y: p.y, vx: p.vx + k * 42, vy: p.vy + rand(-30, 30), w: 'deathc', owner: p.owner, age: 1 })); E({ e: 'split', x: Math.round(p.x), y: Math.round(p.y), big: 1 }); }
       if (p.x < -300 || p.x > WW + 300 || p.y > WH + 60) { p.dead = true; if (p.warp) text(p.owner.x, p.owner.y - 50, '이동 실패 (맵 밖)'); return; }
       if (p.w !== 'napf' && tankHit(p)) { explode(p); return; }
-      if (isSolid(p.x, p.y)) { if (p.w === 'roller') { startRoll(p); return; } if (p.w === 'napf') { startRoll(p); p.rollMax = rand(0.4, 1.4); p.rollSpeed = 110; return; } explode(p); return; }
+      if (isSolid(p.x, p.y)) { if (p.w === 'drill' && !p.drilled) { startDrill(p); continue; } if (p.w === 'roller') { startRoll(p); return; } if (p.w === 'napf') { startRoll(p); p.rollMax = rand(0.4, 1.4); p.rollSpeed = 110; return; } explode(p); return; }
     }
   }
+  /* 🔩 드릴탄: 땅에 닿으면 그 방향으로 땅을 뚫고 190만큼 들어가 땅속에서 폭발 */
+  function startDrill(p) { const L = Math.hypot(p.vx, p.vy) || 1; p.dx = p.vx / L; p.dy = p.vy / L; if (p.dy < 0.25) { p.dy = 0.25; const k = Math.hypot(p.dx, p.dy); p.dx /= k; p.dy /= k; } p.drilling = true; p.drilled = true; p.dleft = 190; p.dacc = 0; p.vx = p.dx * 300; p.vy = p.dy * 300; E({ e: 'drill', x: Math.round(p.x), y: Math.round(p.y) }); }
+  function drillStep(p, h) { const st = 300 * h; p.x += p.dx * st; p.y += p.dy * st; p.age += h; p.dleft -= st; p.dacc += st;
+    if (p.dacc >= 7) { p.dacc = 0; carveW(w, p.x, p.y, 9); E({ e: 'boom', x: +p.x.toFixed(1), y: +p.y.toFixed(1), r: 9, w: 'drillt' }); }
+    if (p.x < 0 || p.x >= WW || p.y > WH) { p.dead = true; return; }
+    if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
   function warpLand(p) {
     p.dead = true; const o = p.owner; if (!o.alive) return; let x = clamp(p.x, 20, WW - 20), y = Math.min(p.y, WH - 2), k = 0;
     while ((isSolid(x, y - 2) || isSolid(x, y - 24)) && k < 120) { y--; k++; }
@@ -642,7 +652,9 @@ function makeSim(w, tanks, opts) {
     carveW(w, p.x, p.y, W.r);
     E({ e: 'boom', x: +p.x.toFixed(2), y: +p.y.toFixed(2), r: W.r, w: p.w });
     envBlast(S.env, p.x, p.y, W.r, W.dmg * (p.owner.dmgMul || 1) * (p.dmgX || 1), p.owner, envFx);
-    for (const [t, dmg, cov] of hits) { hurt(t, dmg, p.owner.env ? null : p.owner, cov); if (t.alive && envOnIce(S.env, t)) { t.vx = (t.x >= p.x ? 1 : -1) * 240; t.vy = -170; t.air = true; t.peak = t.y; t.y -= 2; } }
+    for (const [t, dmg, cov] of hits) { hurt(t, dmg, p.owner.env ? null : p.owner, cov); if (t.alive && envOnIce(S.env, t)) { t.vx = (t.x >= p.x ? 1 : -1) * 240; t.vy = -170; t.air = true; t.peak = t.y; t.y -= 2; }
+      if (p.frost && t.alive) { t.frozen = 1; E({ e: 'frozen', i: t.i }); text(t.x, t.y - 90, '🧊 꽁꽁! 다음 차례에 못 움직여요', '#cff4ff', 18); } }
+    if (W.shock) { E({ e: 'shock', x: Math.round(p.x), y: Math.round(p.y), R: W.shock }); for (const t of tanks) { if (!t.alive) continue; const d = Math.hypot(t.x - p.x, (t.y - 10) - p.y); if (d < W.shock) { const k = 1 - d / W.shock; t.vx = (t.x >= p.x ? 1 : -1) * (120 + 230 * k); t.vy = -(130 + 230 * k); t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; text(t.x, t.y - 70, '💨 날아감!', '#e6f4ff', 18); } } }
   }
 
   /* ---- 탱크 낙하 (혼자 하기 tankPhysics와 같음) ---- */

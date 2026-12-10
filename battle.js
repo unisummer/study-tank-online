@@ -30,7 +30,7 @@ class Battle {
   bc(o) { this.io.bc(o); }
   loadout(uid) { return (this.room.loadouts && this.room.loadouts[uid]) || {}; }
 
-  tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' }; }
+  tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), frozen: t.frozen ? 1 : 0, fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' }; }
   roundInfo() { return { mapArg: this.mapArg || this.room.map, round: this.round, total: this.total, seed: this.seed, kind: this.world.kind, teamMode: this.teamMode, teamWins: this.teamWins, tanks: this.tanks.map(t => this.tankView(t)), crates: this.sim.crates.map(c => ({ id: c.id, x: c.x, y: c.y })), turnSec: this.turnSec, data: this.room.data, tw: this.sim.twView ? this.sim.twView() : [], env: this.sim.envView() }; }
 
   startRound() {
@@ -109,11 +109,12 @@ class Battle {
     this.turn = idx; const t = this.tanks[idx]; this.turnAt = Date.now(); this.firedAt = 0; this.shotExtra = 0; this.charged = false;
     this.flags = { double: false, warp: false, repairUsed: false };
     this.sim.newWind(); const twN = this.sim.twTurn ? this.sim.twTurn() : null; this.state = 'aim';
+    let frz = 0; if (t.frozen) { t.frozen = 0; frz = 1; } // 🧊 냉기 기둥 포탄에 맞아 얼었던 탱크: 이번 차례는 못 움직임
     const p = this.players[idx];
     const away = !t.isAI && !this.io.online(t.uid);
     const ms = t.isAI ? 0 : (away ? 4000 : this.turnSec * 1000);
     this.deadline = Date.now() + ms;
-    this.bc({ t: 'b_turn', i: idx, order: this.orderView(), wind: +this.sim.wind.toFixed(2), ms, cycle: this.cycle, extra, tw: this.sim.twView ? this.sim.twView() : [], twNew: twN ? (twN.fire ? 2 : 1) : 0, env: this.sim.envView() });
+    this.bc({ t: 'b_turn', i: idx, frz, order: this.orderView(), wind: +this.sim.wind.toFixed(2), ms, cycle: this.cycle, extra, tw: this.sim.twView ? this.sim.twView() : [], twNew: twN ? (twN.fire ? 2 : 1) : 0, env: this.sim.envView() });
     if (t.isAI) this.later(() => this.aiAct(t), 900);
     else { const myRound = this.round, myTurn = this.turnId = (this.turnId || 0) + 1; this.later(() => { if (this.state === 'aim' && this.turn === idx && this.round === myRound && this.turnId === myTurn) { this.bc({ t: 'b_sys', text: `${t.name} 시간 끝!` }); this.nextTurn(); } }, ms + 300); }
     void p;
