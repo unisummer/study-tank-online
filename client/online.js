@@ -288,7 +288,7 @@ $('#olUp').onclick=()=>{showScreen('#sUpgrade');renderUpgrade()};
 $('#olMake').onclick=()=>{makeMode='screen';mkSet=D.set.data;showScreen('#sMake');renderMake()};
 $('#olOut').onclick=()=>leaveOnline();
 // 상점에서 돌아올 때
-const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(window.ONLINE_MODE&&shopBack==='#sRound'){shopLeftRound();return shBack()}if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
+const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(shopBack==='#battle')return shBack();if(window.ONLINE_MODE&&shopBack==='#sRound'){shopLeftRound();return shBack()}if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
 // 골드 표시 갱신에 온라인 로비도 포함
 const rgv=window.refreshGoldViews;refreshGoldViews=function(){rgv();if(window.ONLINE_MODE&&D){$('#olGold').textContent=D.gold+'G';if($('#orGold'))$('#orGold').textContent=D.gold+'G';renderMiniShop()}};
 
@@ -555,7 +555,7 @@ function onRoundEnd(m){if(!G||!G.online)return;BT.inShop=false;BT.shopNames=[];f
   const db=$('#rdDouble');db.disabled=G.roundGoldTotal<=0;db.textContent=`📝 2문제 맞히고 보상 2배 (+${G.roundGoldTotal}G)`;db.classList.toggle('hidden',!!BT.eng);
   if(BT.eng)$('#rdSub').innerHTML+=`<br>🔒 영단어 버전: 보상은 보관 중 (모두 <span class="goldtag">${D.lockGold}G</span>) — 경기가 끝나면 영단어 ${ENG_CLAIM}문제를 맞혀 받아요`;
   const nx=$('#rdNext');nx.disabled=false;nx.textContent=m.round>=m.total?'최종 결과 보기 ▶':'다음 라운드 준비 ▶';
-  BT.roundEndAt=Date.now();showScreen('#sRound');
+  BT.roundEndAt=Date.now();if(inDeadShop()){shopBack='#sRound';BT.inShop=true;send({t:'b_shop',v:true})}else showScreen('#sRound');
 }
 function onMatchEnd(m){if(!G||!G.online)return;G.state='over';if(typeof QZ!=='undefined'&&QZ)closeQuiz();
   const st=m.standings;const mine=st.findIndex(s=>s.uid===ON.you.id);let my=mine+1;const n=st.length;

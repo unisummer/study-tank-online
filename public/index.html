@@ -62,6 +62,7 @@ textarea.inp{min-height:70px;resize:vertical}
 .fuel{width:62px;display:flex;flex-direction:column;gap:3px;font-size:11px;color:#cfe;align-items:center}
 .fuel .bar{width:62px}
 .fuel .bar i{background:#4cd97b}
+#bShopHud{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px);background:#2f9e44;border-radius:999px;padding:10px 18px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #1f6e2f}
 #bQuizHud{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));background:#f08c00;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #b36800}
 .tray{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:84px;max-height:calc(100vh - 150px);overflow:auto;touch-action:pan-y;background:rgba(10,20,40,.94);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(130px,1fr));gap:8px;max-width:calc(100vw - 20px)}
 .tray button{background:#22365a;border-radius:12px;padding:10px;text-align:left;font-size:14px;font-weight:700}
@@ -257,6 +258,7 @@ table.res .n{text-align:right}
   </div>
   <div id="qSlots"></div>
   <button id="bQuizHud" class="hidden">📝 기다리는 동안 문제 풀기</button>
+  <button id="bShopHud" class="hidden">🛒 탈락… 상점에서 다음 라운드 준비</button>
   <div id="tray" class="tray hidden"></div>
 </div>
 
@@ -2003,7 +2005,7 @@ function endRound(why){
   const db=$('#rdDouble');db.disabled=G.roundGoldTotal<=0;db.textContent=`📝 2문제 맞히고 보상 2배 (+${G.roundGoldTotal}G)`;db.classList.toggle('hidden',!!G.eng);
   if(G.eng)$('#rdSub').innerHTML+=`<br>🔒 영단어 버전: 보상은 보관 중 (모두 <span class="goldtag">${D.lockGold}G</span>) — 경기가 끝나면 영단어 ${ENG_CLAIM}문제를 맞혀 받아요`;
   $('#rdNext').textContent=G.round>=G.totalRounds?'최종 결과 보기 ▶':'다음 라운드 ▶';
-  showScreen('#sRound');
+  if(inDeadShop())shopBack='#sRound';else showScreen('#sRound');   // 상점에 있던 중이면 그대로 두고, 돌아가면 결과 화면
 }
 $('#rdDouble').onclick=()=>{openQuiz({title:'보상 2배 도전',goal:2,earn:false,onDone:()=>{if(G.doubled)return;G.doubled=true;D.gold+=G.roundGoldTotal;G.matchGold+=G.roundGoldTotal;saveNow();toast(`보상 2배! +${G.roundGoldTotal}G`);sfx('coin');$('#rdDouble').classList.add('hidden');$('#rdGoldNow').textContent=D.gold+'G'}})};
 $('#rdShop').onclick=()=>{shopBack='#sRound';openShop()};
@@ -2243,9 +2245,12 @@ function updateHud(){if(!G||!G.tanks)return;updateMyStat();const mine=G.cur===G.
   $('#itemCount').textContent=IORDER.reduce((s,k)=>s+(D.items[k]||0),0)+'개';
   $('#bQuizHud').classList.toggle('hidden',(mine&&G.me.alive)||['ending','over','reviveWait','reviveAsk'].includes(G.state));
   $('#bQuizHud').textContent=G.me.alive?'📝 기다리는 동안 문제 풀기':'📝 탈락… 문제 풀고 골드 받기';
+  $('#bShopHud').classList.toggle('hidden',G.me.alive||['ending','over','reviveWait','reviveAsk'].includes(G.state));   // 죽은 뒤에는 상점도 쓸 수 있음
   const hint=showCtl?(G.teleArm?'순간이동: 갈 곳을 누르세요':'아이템은 시간 안에 마음껏! 포탄을 쏘면 턴이 끝나요'+(G.double?' (두 번 쏘기 준비됨)':'')+(G.warp?' (이동 포탄 장전됨)':'')):'';$('#hint').textContent=hint;$('#hint').classList.toggle('hidden',!hint);
 }
 $('#bQuizHud').onclick=()=>openQuiz({title:'기다리는 동안 문제 풀기',earn:true});
+$('#bShopHud').onclick=()=>{shopBack='#battle';openShop()};   // 탈락한 뒤 상점: 돌아가기를 누르면 전투 화면으로
+function inDeadShop(){return shopBack==='#battle'&&!$('#sShop').classList.contains('hidden')}
 let mapView=null;
 $('#bMap').onclick=()=>{if(!G||!G.tanks)return;if(mapView){cam.z=mapView.z;mapView=null;G.panHold=0;$('#bMap').textContent='🗺 전체 맵';return}
   mapView={z:cam.z};cam.z=0.01;cam.x=WW/2;cam.y=WH/2;G.panHold=9999;clampCam();$('#bMap').textContent='↩ 돌아가기'};
@@ -2909,7 +2914,7 @@ function renderShop(){$('#shAdmin').classList.toggle('hidden',!isAdmin());$('#sh
   const st=$('#shStart');st.innerHTML='';SORDER.forEach(k=>{const I=ITEMS[k];st.appendChild(shopCard(I.name,I.desc,(D.items[k]||0)+'개',I.price,()=>{D.items[k]=(D.items[k]||0)+1}))})}
 $('#shAdmin').onclick=()=>{WORDER.forEach(k=>{if(k!=='basic')D.ammo[k]=99});IORDER.concat(SORDER).forEach(k=>D.items[k]=99);saveNow();renderShop();toast('모두 99개!')};
 $('#shQuiz').onclick=()=>openQuiz({title:'골드 채우기',earn:true});
-$('#shBack').onclick=()=>{if(shopBack==='#sLobby')openLobby();else showScreen(shopBack)};
+$('#shBack').onclick=()=>{if(shopBack==='#battle'){hideAllScreens();if(G)updateHud();return}if(shopBack==='#sLobby')openLobby();else showScreen(shopBack)};
 
 // 강화
 function renderUpgrade(){$('#upGold').textContent=D.gold+'G';const box=$('#upList');box.innerHTML='';
@@ -4046,7 +4051,7 @@ $('#olUp').onclick=()=>{showScreen('#sUpgrade');renderUpgrade()};
 $('#olMake').onclick=()=>{makeMode='screen';mkSet=D.set.data;showScreen('#sMake');renderMake()};
 $('#olOut').onclick=()=>leaveOnline();
 // 상점에서 돌아올 때
-const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(window.ONLINE_MODE&&shopBack==='#sRound'){shopLeftRound();return shBack()}if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
+const shBack=$('#shBack').onclick;$('#shBack').onclick=()=>{if(shopBack==='#battle')return shBack();if(window.ONLINE_MODE&&shopBack==='#sRound'){shopLeftRound();return shBack()}if(window.ONLINE_MODE){if(ON.room)showRoom();else showOnLobby();return}shBack()};
 // 골드 표시 갱신에 온라인 로비도 포함
 const rgv=window.refreshGoldViews;refreshGoldViews=function(){rgv();if(window.ONLINE_MODE&&D){$('#olGold').textContent=D.gold+'G';if($('#orGold'))$('#orGold').textContent=D.gold+'G';renderMiniShop()}};
 
@@ -4313,7 +4318,7 @@ function onRoundEnd(m){if(!G||!G.online)return;BT.inShop=false;BT.shopNames=[];f
   const db=$('#rdDouble');db.disabled=G.roundGoldTotal<=0;db.textContent=`📝 2문제 맞히고 보상 2배 (+${G.roundGoldTotal}G)`;db.classList.toggle('hidden',!!BT.eng);
   if(BT.eng)$('#rdSub').innerHTML+=`<br>🔒 영단어 버전: 보상은 보관 중 (모두 <span class="goldtag">${D.lockGold}G</span>) — 경기가 끝나면 영단어 ${ENG_CLAIM}문제를 맞혀 받아요`;
   const nx=$('#rdNext');nx.disabled=false;nx.textContent=m.round>=m.total?'최종 결과 보기 ▶':'다음 라운드 준비 ▶';
-  BT.roundEndAt=Date.now();showScreen('#sRound');
+  BT.roundEndAt=Date.now();if(inDeadShop()){shopBack='#sRound';BT.inShop=true;send({t:'b_shop',v:true})}else showScreen('#sRound');
 }
 function onMatchEnd(m){if(!G||!G.online)return;G.state='over';if(typeof QZ!=='undefined'&&QZ)closeQuiz();
   const st=m.standings;const mine=st.findIndex(s=>s.uid===ON.you.id);let my=mine+1;const n=st.length;
