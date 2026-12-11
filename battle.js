@@ -147,9 +147,10 @@ class Battle {
   }
   onItem(uid, m) {
     const t = this.curOf(uid); if (!t) return; const k = String(m.k || ''); let ok = true;
-    if (E.HEAL[k]) { if (this.flags.repairUsed || t.hp >= t.hpMax) ok = false; else { t.hp = Math.min(t.hpMax, t.hp + E.HEAL[k]); this.flags.repairUsed = true; } }
-    else if (k === 'shield') { if (t.shield || t.rainbow > 0) ok = false; else t.shield = true; }
-    else if (k === 'rainbow') { if (t.shield || t.rainbow > 0) ok = false; else t.rainbow = 3; }
+    // 수리 키트·방어막(무지개 포함)은 한 라운드에 각각 3번까지 (12/11 선생님 결정, 시작 방어막은 세지 않음)
+    if (E.HEAL[k]) { if (this.flags.repairUsed || t.hp >= t.hpMax || (t.healN || 0) >= 3) ok = false; else { t.hp = Math.min(t.hpMax, t.hp + E.HEAL[k]); this.flags.repairUsed = true; t.healN = (t.healN || 0) + 1; } }
+    else if (k === 'shield') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.shield = true; t.shieldN = (t.shieldN || 0) + 1; } }
+    else if (k === 'rainbow') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.rainbow = 3; t.shieldN = (t.shieldN || 0) + 1; } }
     else if (k === 'chute') t.chute = true;
     else if (k === 'spider') t.spider = true;
     else if (k === 'double') this.flags.double = true;
@@ -178,8 +179,8 @@ class Battle {
   checkNext() { if (this.state !== 'inter') return; const humans = this.players.filter(p => !p.ai && this.io.online(p.uid)); if (humans.every(p => this.next.has(p.uid))) this.goNext(); }
   goNext() { if (this.state !== 'inter') return; this.state = 'start'; this.next.clear(); if (this.shopping) this.shopping.clear(); if (this.round >= this.total) this.matchEnd(); else this.startRound(); }
   onAway(uid) { const p = this.players.find(p => p.uid === uid); if (!p || p.ai) return; p.away = Date.now(); this.later(() => { if (p.away && Date.now() - p.away >= AWAY_TO_AI - 100 && !this.io.online(uid)) this.toAI(p, '연결이 끊긴 지 60초가 지나 컴퓨터가 대신해요'); }, AWAY_TO_AI); this.checkNext(); }
-  onBack(uid, send) { const p = this.players.find(p => p.uid === uid); if (p) p.away = 0; send({ t: 'b_sync', info: this.tanks ? this.roundInfo() : null, ops: this.ops || [], turn: this.turn, state: this.state, ms: Math.max(0, (this.deadline || 0) - Date.now()), wind: this.sim ? this.sim.wind : 0, tw: this.sim && this.sim.twView ? this.sim.twView() : [], env: this.sim && this.sim.envView ? this.sim.envView() : null, players: this.players.map(p => ({ name: p.name, team: p.team, uid: p.uid, ai: p.ai })) }); }
-  toAI(p, why) { p.ai = true; const i = this.players.indexOf(p); if (this.tanks && this.tanks[i]) { this.tanks[i].isAI = true; this.tanks[i].ammo = AI_AMMO(); if (this.state === 'aim' && this.turn === i) this.later(() => this.aiAct(this.tanks[i]), 600); } this.bc({ t: 'b_sys', text: `${p.name}: ${why}` }); this.bc({ t: 'b_ai', i }); this.checkNext(); }
+  onBack(uid, send) { const p = this.players.find(p => p.uid === uid); if (p) { p.away = 0; if (p.awayAI) { /* 컴퓨터가 대신하던 사람이 돌아오면 다시 직접 조종 */ p.awayAI = false; p.ai = false; const i = this.players.indexOf(p); if (this.tanks && this.tanks[i]) this.tanks[i].isAI = false; this.bc({ t: 'b_human', i }); this.bc({ t: 'b_sys', text: `${p.name} 님이 돌아왔어요! 다시 직접 조종해요` }); } } send({ t: 'b_sync', info: this.tanks ? this.roundInfo() : null, ops: this.ops || [], turn: this.turn, state: this.state, ms: Math.max(0, (this.deadline || 0) - Date.now()), wind: this.sim ? this.sim.wind : 0, tw: this.sim && this.sim.twView ? this.sim.twView() : [], env: this.sim && this.sim.envView ? this.sim.envView() : null, players: this.players.map(p => ({ name: p.name, team: p.team, uid: p.uid, ai: p.ai })) }); }
+  toAI(p, why) { p.ai = true; if (p.uid) p.awayAI = true; const i = this.players.indexOf(p); if (this.tanks && this.tanks[i]) { this.tanks[i].isAI = true; this.tanks[i].ammo = AI_AMMO(); if (this.state === 'aim' && this.turn === i) this.later(() => this.aiAct(this.tanks[i]), 600); } this.bc({ t: 'b_sys', text: `${p.name}: ${why}` }); this.bc({ t: 'b_ai', i }); this.checkNext(); }
 
   /* ---- 라운드 · 경기 끝 ---- */
   endRound(why) {
@@ -205,6 +206,8 @@ class Battle {
     for (const t of this.tanks) { const p = this.players[t.i]; p.kills += t.roundKills || 0; p.dmg += t.dmgDealt || 0; }
     this.bc({ t: 'b_round_end', round: this.round, total: this.total, why: why || '', winTeam, teamWins: this.teamWins,
       ranks: this.tanks.map(t => ({ i: t.i, rank: t.rank, alive: t.alive, kills: t.roundKills || 0 })), gold: this.roundGold, points: this.players.map(p => p.points) });
+    // 나간 사람 몫은 서버가 계정에 바로 넣음 (휴대폰이 없으니)
+    if (this.io.creditAway) for (const t of this.tanks) { if (t.isAI && !t.uid) continue; const p = this.players[t.i]; if (!p || !p.uid || this.io.online(p.uid)) continue; const sum = Object.values(this.roundGold[t.i] || {}).reduce((a, b) => a + b, 0); if (sum > 0) this.io.creditAway(p.uid, sum, this.room.data === 'eng'); }
     this.interStart = Date.now(); if (this.shopping) this.shopping.clear();
     this.later(() => this.autoNext(), 25000);
   }

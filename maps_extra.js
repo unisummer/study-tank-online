@@ -309,8 +309,9 @@ function homingStep(p, h, tanks, teamMode, onLock) {
 //   피해 시점: ① 떨어질 때 그 안에 있던 탱크에 기본 피해  ② 그 뒤로는 '피해 받을 사람이 플레이하는 차례'에만,
 //   차례 시작 때 안에 있거나 움직이다 들어가면 → 한 구름(불길)당 한 차례에 한 번만 피해. 시간을 끈다고 피해가 늘지 않음.
 //   독구름은 바람·돌풍 띠·회오리에 크게 밀리고, 불길은 바람에 조금만 밀림
-const GAS = { gasS: { r: 70, dmg: 8, life: 6 }, gasM: { r: 90, dmg: 11, life: 8 }, gasL: { r: 115, dmg: 14, life: 10 },
-  fire: { fire: 1, w: 100, dmg: 10, life: 10 } };
+// 12/11: 상태이상 피해 1.5배로 강화 + 초대형 독가스·초대형 불바다
+const GAS = { gasS: { r: 70, dmg: 12, life: 6 }, gasM: { r: 90, dmg: 16, life: 8 }, gasL: { r: 115, dmg: 21, life: 10 },
+  fire: { fire: 1, w: 100, dmg: 15, life: 10 }, gasX: { r: 300, dmg: 26, life: 8 }, fireX: { fire: 1, w: 480, dmg: 24, life: 8 } };
 function gasNew(st, kind, x, y, oi, surf) {
   const g = GAS[kind]; if (!g || !st) return null; st.gas = st.gas || []; st.seq = st.seq || 1;
   const o = g.fire ? { id: 'g' + (st.seq++), q: kind, fire: 1, x: Math.round(x), y: Math.round(surf ? surf(x) : y), w: g.w, dmg: g.dmg, life: g.life, max: g.life, oi, hit: {} }

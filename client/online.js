@@ -396,7 +396,7 @@ function onTurn(m){if(!G||!G.online)return;finishPlay();if(typeof wordTipNext===
   const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.order=m.order||[];G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
   G.state=(t===G.me&&t.isAI)?'wait':'aim';G.scope=false;G.double=false;G.warp=false;G.teleArm=false;G.repairUsed=false;aim=null;closeTray();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
-  t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';for(const o of G.tanks)o.iceT=0;if(m.frz){t.frozen=0;t.iceT=1;t.fuel=0;addText(t.x,t.y-80,t===G.me?'🧊 얼어서 이번 차례엔 못 움직여요 (발사는 돼요)':'🧊 얼어서 못 움직여요','#cff4ff',2,18)}
+  markFirstTurn(t);t.fuel=t.fuelMax;BT.fell=false;BT.posKey='';for(const o of G.tanks)o.iceT=0;if(m.frz){t.frozen=0;t.iceT=1;t.fuel=0;addText(t.x,t.y-80,t===G.me?'🧊 얼어서 이번 차례엔 못 움직여요 (발사는 돼요)':'🧊 얼어서 못 움직여요','#cff4ff',2,18)}
   if(m.extra){if(m.extra.survive&&G.me.alive&&!G.me.isAI)myGold('생존',m.extra.survive);
     if(m.extra.crate){const c={id:m.extra.crate.id,x:m.extra.crate.x,y:mapKind==='wcave'?m.extra.crate.y-200:-60,ty:m.extra.crate.y,landed:false};G.crates.push(c);if(mapKind!=='wcave'&&typeof deliverCrate==='function')deliverCrate(c);else addText(t.x,t.y-90,'하늘에서 보급 상자가 내려와요!','#ffd43b',2,18)}}
   if(t===G.me&&!t.isAI){sfx('ok');if(mapView){cam.z=mapView.z;mapView=null;$('#bMap').textContent='🗺 전체 맵'}G.panHold=0}
@@ -406,6 +406,7 @@ function myGold(l,a){if(a<=0)return;G.roundGold[l]=(G.roundGold[l]||0)+a;G.round
 /* ---- 사건 하나 보여 주기 (폭발 · 피해 · 격파 · 상자 · 골드) ---- */
 function boomFx(e){const W=WEAPONS[e.w]||{r:e.r};const r=e.r;
   if(e.w==='drillt'){drillDust(e.x,e.y);return}
+  if(e.w==='ultc'){carve(e.x,e.y,r);if(r>=40)addBoomSprite(e.x,e.y,r);return}
   if(e.dirt){addDirt(e.x,e.y,r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-e.x,t.y-10-e.y)<r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(r*0.5);i++)G.parts.push({x:e.x,y:e.y,vx:rand(-r*2,r*2),vy:rand(-r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,r/8);sfx('boom');return}
   carve(e.x,e.y,r);addBoomSprite(e.x,e.y,r);G.shake=Math.max(G.shake||0,Math.min(e.w==='nuke'?30:18,r/3));boomSnd(e.w,r);
@@ -428,6 +429,10 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
       addText(t.x,Math.min(t.y,WH-40)-70,t===G.me?'내 탱크 격파…':'격파!','#fff',1.6,24);G.shake=16;sfx('bigboom');
       for(let i=0;i<50;i++){const a=rand(0,7),s=rand(60,380);G.parts.push({x:t.x,y:Math.min(t.y,WH)-10,vx:Math.cos(a)*s,vy:Math.sin(a)*s-100,life:rand(0.6,1.2),max:1.2,size:rand(3,9),color:i%3?t.color:'#ffb347',grav:400})}break}
     case 'drill':drillStartFx(e.x,e.y);break;
+    case 'ult':startCutscene(e.k,G.tanks[e.i],e.x,e.y);break;
+    case 'bolt':boltFx(e.x,e.y,!!e.c);break;
+    case 'sunray':sunrayFx(e.x,e.y);break;
+    case 'wave':waveFx(e.d);break;
     case 'shock':shockFx(e.x,e.y,e.R);break;
     case 'frozen':if(t){t.frozen=1;freezeFx(t)}break;
     case 'split':addText(e.x,e.y-(e.big?30:20),e.big?'대분열!!':'분열!',e.big?'#ffd43b':'#fff',e.big?1.2:0.8,e.big?26:16);if(e.big)G.shake=8;break;
@@ -443,7 +448,7 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
     case 'clear':clearRectT(e.x1,e.y1,e.x2,e.y2);break;
     case 'splash':splashFx(e.x,e.y);break;
     case 'envset':{const o=G.env&&G.env.list.find(o=>o.id===e.id);if(o)o.hp=e.hp;break}
-    case 'gas':if(G.env){G.env.gas=G.env.gas||[];if(!G.env.gas.some(o=>o.id===e.g.id))G.env.gas.push(e.g)}break;
+    case 'gas':if(G.env){G.env.gas=G.env.gas||[];if(!G.env.gas.some(o=>o.id===e.g.id)){G.env.gas.push(e.g);superFx(e.g.q,e.px!=null?e.px:e.g.x,e.py!=null?e.py:e.g.y)}}break;
     case 'envgone':if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);break;
     case 'envhp':{const o=G.env&&G.env.list.find(o=>o.id===e.id);if(o)o.hp=e.hp;addText(e.x+rand(-20,20),e.y-30,'-'+e.d,'#ffb3b3',1,20);break}
     case 'prize':{if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);const mine=e.i===BT.myI&&!G.me.isAI;const nm=t?t.name:'';
@@ -514,10 +519,11 @@ window.onlineFire=function(ang,pow,w){if(!G||G.state!=='aim'||G.cur!==G.me)retur
   send({t:'b_fire',a:+ang.toFixed(4),pw:pow,w,x:+me2.x.toFixed(1),y:+me2.y.toFixed(1),dbl:!!w2,w2:w2||undefined,warp:!!warp});updateHud()};
 window.onlineSkip=function(){if(!G||G.state!=='aim'||G.cur!==G.me)return;const t=G.me;G.ghost=null;send({t:'b_pos',x:+t.x.toFixed(1),y:+t.y.toFixed(1),a:+t.angle.toFixed(3),r:+(t.rot||0).toFixed(2)});send({t:'b_skip'});G.state='sent';updateHud()};
 window.onlineItem=function(k){const t=G.me;
+  if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow')&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
   if(ITEMS[k].heal){if(G.repairUsed){toast('수리는 한 턴에 한 번만 할 수 있어요');return}if(t.hp>=t.hpMax){toast('체력이 가득해요');return}}
   if((k==='shield'||k==='rainbow')&&(t.shield||t.rainbow>0)){toast('방어막은 겹쳐 쓸 수 없어요');return}
   send({t:'b_item',k})};
-function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;const mine=m.i===BT.myI;
+function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;const mine=m.i===BT.myI;if(m.ok){if(ITEMS[m.k]&&ITEMS[m.k].heal)t.healN=(t.healN||0)+1;if(m.k==='shield'||m.k==='rainbow')t.shieldN=(t.shieldN||0)+1}
   if(!m.ok){if(mine)toast('지금은 쓸 수 없어요');return}
   const v=m.tank;t.hp=v.hp;t.shield=v.shield;t.rainbow=v.rainbow;t.chute=v.chute;if(v.spider&&!t.spider){t.spider=true;t.detachT=0}
   const k=m.k,I=ITEMS[k]||{name:k};
@@ -599,6 +605,7 @@ window.__onBattle=function(m){switch(m.t){
   case 'b_item':onItemRes(m);break;
   case 'b_sys':if(G&&G.online)toast(m.text,2200);break;
   case 'b_ai':if(G&&G.online&&G.tanks[m.i]){G.tanks[m.i].isAI=true;G.tanks[m.i].p.isAI=true}break;
+  case 'b_human':if(G&&G.online&&G.tanks[m.i]){G.tanks[m.i].isAI=false;G.tanks[m.i].p.isAI=false}break;
   case 'b_round_end':onRoundEnd(m);break;
   case 'b_shopping':BT.shopNames=m.names||[];BT.shopUntil=Date.now()+(m.left||0);renderShopping();break;
   case 'b_match_end':onMatchEnd(m);break;

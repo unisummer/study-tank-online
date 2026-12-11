@@ -9,7 +9,7 @@
 'use strict';
 const GRAV = 520, VMAX = 950, WINDMAX = 150;
 const WSTAT = {
-  basic: { dmg: 30, r: 30 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
+  basic: { dmg: 30, r: 30 }, zeus: { dmg: 0, r: 20, ult: 1 }, poseidon: { dmg: 0, r: 20, ult: 1 }, sun: { dmg: 0, r: 20, ult: 1 }, gasX: { dmg: 20, r: 40, gas: 1 }, fireX: { dmg: 30, r: 60, gas: 1 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
   mirv: { dmg: 20, r: 26 }, roller: { dmg: 34, r: 34 }, dirtS: { dmg: 0, r: 36, dirt: 1 }, dirt: { dmg: 0, r: 62, dirt: 1 },
   dirtL: { dmg: 0, r: 105, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
   air: { dmg: 20, r: 30 }, death: { dmg: 28, r: 44 }, nuke: { dmg: 90, r: 430 }, mirvc: { dmg: 20, r: 26 },
@@ -338,8 +338,9 @@ function homingStep(p, h, tanks, teamMode, onLock) {
 //   피해 시점: ① 떨어질 때 그 안에 있던 탱크에 기본 피해  ② 그 뒤로는 '피해 받을 사람이 플레이하는 차례'에만,
 //   차례 시작 때 안에 있거나 움직이다 들어가면 → 한 구름(불길)당 한 차례에 한 번만 피해. 시간을 끈다고 피해가 늘지 않음.
 //   독구름은 바람·돌풍 띠·회오리에 크게 밀리고, 불길은 바람에 조금만 밀림
-const GAS = { gasS: { r: 70, dmg: 8, life: 6 }, gasM: { r: 90, dmg: 11, life: 8 }, gasL: { r: 115, dmg: 14, life: 10 },
-  fire: { fire: 1, w: 100, dmg: 10, life: 10 } };
+// 12/11: 상태이상 피해 1.5배로 강화 + 초대형 독가스·초대형 불바다
+const GAS = { gasS: { r: 70, dmg: 12, life: 6 }, gasM: { r: 90, dmg: 16, life: 8 }, gasL: { r: 115, dmg: 21, life: 10 },
+  fire: { fire: 1, w: 100, dmg: 15, life: 10 }, gasX: { r: 300, dmg: 26, life: 8 }, fireX: { fire: 1, w: 480, dmg: 24, life: 8 } };
 function gasNew(st, kind, x, y, oi, surf) {
   const g = GAS[kind]; if (!g || !st) return null; st.gas = st.gas || []; st.seq = st.seq || 1;
   const o = g.fire ? { id: 'g' + (st.seq++), q: kind, fire: 1, x: Math.round(x), y: Math.round(surf ? surf(x) : y), w: g.w, dmg: g.dmg, life: g.life, max: g.life, oi, hit: {} }
@@ -582,7 +583,7 @@ function makeSim(w, tanks, opts) {
     snap(); const dt = 1 / 60; let quiet = 0, step = 0;
     while (S.t < 20) {
       S.t += dt; step++;
-      for (const d of S.delayed) { d.t -= dt; if (d.t <= 0) { d.done = true; if (d.boom) explode(d.p); else S.proj.push(d.p); } }
+      for (const d of S.delayed) { d.t -= dt; if (d.t <= 0) { d.done = true; if (d.fn) d.fn(); else if (d.boom) explode(d.p); else S.proj.push(d.p); } }
       S.delayed = S.delayed.filter(d => !d.done);
       for (const p of S.proj) if (!p.dead) updProj(p, dt);
       S.proj = S.proj.filter(p => !p.dead);
@@ -630,6 +631,13 @@ function makeSim(w, tanks, opts) {
     if (p.dacc >= 7) { p.dacc = 0; carveW(w, p.x, p.y, 9); E({ e: 'boom', x: +p.x.toFixed(1), y: +p.y.toFixed(1), r: 9, w: 'drillt' }); }
     if (p.x < 0 || p.x >= WW || p.y > WH) { p.dead = true; return; }
     if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
+  /* ⚡🌊☀️ 필살기 (index.html의 ultApplyS와 같은 규칙): 제우스 = 반지름 450 안 적 체력 절반, 포세이돈 = 모든 적 피해 35 + 밀어냄, 태양신 = 모든 적 체력 1/4만 (최소 25) */
+  function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow; t.shield = false; t.rainbow = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; } }
+  function ultApply(p) { const k = p.w, own = p.owner;
+    const L = tanks.filter(t => t.alive && t !== own && !(S.teamMode && t.team === own.team) && (k !== 'zeus' || Math.hypot(t.x - p.x, (t.y - 10) - p.y) < 450));
+    if (k === 'zeus') { E({ e: 'bolt', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); for (const t of L) { E({ e: 'bolt', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 4, 16); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 4), r: 16, w: 'ultc' }); directHurt(t, Math.max(1, t.hp - Math.ceil(t.hp / 2)), own); } if (!L.length) text(p.x, p.y - 60, '범위 안에 적이 없어요…', '#ffffff', 20); }
+    else if (k === 'poseidon') { E({ e: 'wave', d: own.x < WW / 2 ? 1 : -1 }); for (const t of L) { directHurt(t, 35, own); if (t.alive) { const d = t.x >= own.x ? 1 : -1; t.vx = d * 320; t.vy = -240; t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; } } }
+    else if (k === 'sun') { for (const t of L) { E({ e: 'sunray', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 6, 40); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 6), r: 40, w: 'ultc' }); directHurt(t, Math.min(t.hp, Math.max(25, t.hp - Math.ceil(t.hp / 4))), own); } } }
   function warpLand(p) {
     p.dead = true; const o = p.owner; if (!o.alive) return; let x = clamp(p.x, 20, WW - 20), y = Math.min(p.y, WH - 2), k = 0;
     while ((isSolid(x, y - 2) || isSolid(x, y - 24)) && k < 120) { y--; k++; }
@@ -639,7 +647,8 @@ function makeSim(w, tanks, opts) {
   function explode(p) {
     if (p.warp) { warpLand(p); return; }
     p.dead = true; const W = WSTAT[p.w];
-    if (W.gas && !p.owner.env) { const g = gasNew(S.env, p.w, p.x, p.y, tanks.indexOf(p.owner), surfTop); if (g) { E({ e: 'gas', g: Object.assign({}, g, { hit: undefined }) }); text(p.x, p.y - 40, g.fire ? '🔥 불길!' : '☠ 독구름!', g.fire ? '#ffb347' : '#b6ff6b', 22); for (const h of gasHits(S.env, tanks, null, true, g)) { hurt(h.t, h.d, tanks[h.o.oi]); text(h.t.x, h.t.y - 46, gasLabel(h.o), h.o.fire ? '#ffb347' : '#b6ff6b', 18); } } }
+    if (W.ult) { E({ e: 'ult', k: p.w, x: Math.round(p.x), y: Math.round(p.y), i: p.owner.i }); S.delayed.push({ t: 2.6, fn: () => ultApply(p) }); return; }
+    if (W.gas && !p.owner.env) { const g = gasNew(S.env, p.w, p.x, p.y, tanks.indexOf(p.owner), surfTop); if (g) { E({ e: 'gas', g: Object.assign({}, g, { hit: undefined }), px: Math.round(p.x), py: Math.round(p.y) }); text(p.x, p.y - 40, g.fire ? '🔥 불길!' : '☠ 독구름!', g.fire ? '#ffb347' : '#b6ff6b', 22); for (const h of gasHits(S.env, tanks, null, true, g)) { hurt(h.t, h.d, tanks[h.o.oi]); text(h.t.x, h.t.y - 46, gasLabel(h.o), h.o.fire ? '#ffb347' : '#b6ff6b', 18); } } }
     if (!p.owner.env) hitCrates(p.x, p.y, W.r + 24, p.owner);
     const sub = (wk, o) => mkP(Object.assign({ x: p.x, y: p.y, vx: 0, vy: 0, w: wk, owner: p.owner, age: 1 }, o));
     if (p.w === 'triple') S.delayed.push({ t: 0.35, p: sub('tri2'), boom: 1 }, { t: 0.75, p: sub('tri3'), boom: 1 });
@@ -714,7 +723,7 @@ function makeSim(w, tanks, opts) {
     while (S.t < 25) {
       S.t += dt; step++;
       if (second) { second.delay -= dt; if (second.delay <= 0) { if (shooter.alive) { const p = mk(ang); p.w = second.w; S.proj.push(p); E({ e: 'fire2', i: shooter.i }); } second = null; } }
-      for (const d of S.delayed) { d.t -= dt; if (d.t <= 0) { d.done = true; if (d.boom) explode(d.p); else S.proj.push(d.p); } }
+      for (const d of S.delayed) { d.t -= dt; if (d.t <= 0) { d.done = true; if (d.fn) d.fn(); else if (d.boom) explode(d.p); else S.proj.push(d.p); } }
       S.delayed = S.delayed.filter(d => !d.done);
       for (const p of S.proj) if (!p.dead) updProj(p, dt);
       S.proj = S.proj.filter(p => !p.dead);

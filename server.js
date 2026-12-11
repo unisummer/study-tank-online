@@ -245,6 +245,8 @@ function onMsg(c, info, raw) {
         tier: uid => tierLite(uid),
         rate: (st, tm, tw) => { const cls = r.channel && r.channel.startsWith('class:') ? r.channel.slice(6) : ''; const out = RT.apply(st, tm, tw, cls); if (cls) setTimeout(() => sendClassBoards(r.channel), 50); for (const c2 of conns.keys()) { const i2 = conns.get(c2); if (out[i2.uid]) S(c2, { t: 'my_tier', tier: RT.tierOf(i2.uid) }); } return out; },
         online: uid => { for (const i of conns.values()) if (i.uid === uid && i.room === r.id) return true; return false; },
+        // 접속이 끊긴(나간) 사람의 라운드 골드는 서버가 직접 계정에 넣어 줌 — 중간에 나가도 정산
+        creditAway: async (uid, amt, eng) => { try { const raw = await store.docGet(uid, 'multi'); if (!raw) return; const d = JSON.parse(raw); if (eng) d.lockGold = (d.lockGold || 0) + amt; else d.gold = (d.gold || 0) + amt; await store.docSet(uid, 'multi', JSON.stringify(d)); } catch (e) { console.error('creditAway', e.message); } },
         done: () => { r.slots = r.slots.filter(s => s.ai || [...conns.values()].some(i => i.uid === s.uid && i.room === r.id)); r.slots.forEach(s => s.away = false); if (!r.slots.some(s => !s.ai)) { ROOMS.delete(r.id); pushLobby(r.channel); return; } if (!r.slots.some(s => s.uid === r.host)) r.host = r.slots.find(s => !s.ai).uid; r.slots.forEach(s => { if (!s.ai) s.ready = false; }); pushRoom(r); bcRoom(r, { t: 'sys', text: '경기가 끝나 준비가 모두 풀렸어요. 상점·문제 풀기를 마치고 다시 「준비」를 누르면 방장이 시작해요.' }); },
       });
       return;
@@ -278,6 +280,8 @@ attach(server, '/ws', async (c, url) => {
   const info = { uid: Number(uid), name: u ? u.name : '?', channel, room: null };
   // 끊겼다 돌아온 사람은 원래 방으로
   if (awayTimers.has(info.uid)) { clearTimeout(awayTimers.get(info.uid).t); const rid = awayTimers.get(info.uid).room; awayTimers.delete(info.uid); const rr = ROOMS.get(rid); if (rr && rr.slots.some(s => s.uid === info.uid)) { info.room = rid; rr.slots.forEach(s => { if (s.uid === info.uid) s.away = false; }); } }
+  // 60초가 지났어도, 아직 진행 중인 대전에 내 자리가 있으면 그 대전으로 돌아감 (반 코드 없이 들어와도)
+  if (!info.room) for (const rr of ROOMS.values()) { if (rr.battle && rr.battle.players && rr.battle.players.some(p => p.uid && p.uid === info.uid)) { info.room = rr.id; info.channel = channel = rr.channel; if (!rr.slots.some(s => s.uid === info.uid)) rr.slots.push({ uid: info.uid, name: info.name, team: (rr.battle.players.find(p => p.uid === info.uid) || {}).team || 0, ready: false }); rr.slots.forEach(s => { if (s.uid === info.uid) s.away = false; }); break; } }
   conns.set(c, info);
   c.onmessage = raw => onMsg(c, info, raw);
   c.onclose = () => {
@@ -285,7 +289,7 @@ attach(server, '/ws', async (c, url) => {
     const r = info.room ? ROOMS.get(info.room) : null;
     if (r) { r.slots.forEach(s => { if (s.uid === info.uid) s.away = true; }); pushRoom(r);
       if (r.battle) r.battle.onAway(info.uid);
-      awayTimers.set(info.uid, { room: r.id, t: setTimeout(() => { awayTimers.delete(info.uid); if (r.battle) { const any = [...conns.values()].some(i => i.room === r.id); if (!any) { r.battle.stop(); ROOMS.delete(r.id); pushLobby(r.channel); } return; } leaveRoom(info); }, 60000) }); }
+      awayTimers.set(info.uid, { room: r.id, t: setTimeout(() => { awayTimers.delete(info.uid); if (r.battle) { const any = () => [...conns.values()].some(i => i.room === r.id); if (!any()) { /* 사람이 모두 나가도 3분 더 기다렸다가 닫음 — 그 안에 다시 들어오면 이어서 */ setTimeout(() => { if (r.battle && !any()) { r.battle.stop(); ROOMS.delete(r.id); pushLobby(r.channel); } }, 180000); } return; } leaveRoom(info); }, 60000) }); }
     pushLobby(channel);
   };
   if (code) setTimeout(() => S(c, classBoardMsg(code, info.uid)), 100);
