@@ -146,18 +146,19 @@ class Battle {
     const ev = this.sim.touchCrates(t); if (ev) { for (const e of ev) if (e.e === 'gold') this.addGold({ [e.i]: { [e.l]: e.a } }); this.bc({ t: 'b_ev', ev }); }
   }
   onItem(uid, m) {
-    const t = this.curOf(uid); if (!t) return; const k = String(m.k || ''); let ok = true;
+    const t = this.curOf(uid); if (!t) return; const k = String(m.k || ''); let ok = true; let team = null;
     // 수리 키트·방어막(무지개 포함)은 한 라운드에 각각 3번까지 (12/11 선생님 결정, 시작 방어막은 세지 않음)
     if (E.HEAL[k]) { if (this.flags.repairUsed || t.hp >= t.hpMax || (t.healN || 0) >= 3) ok = false; else { t.hp = Math.min(t.hpMax, t.hp + E.HEAL[k]); this.flags.repairUsed = true; t.healN = (t.healN || 0) + 1; } }
     else if (k === 'shield') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.shield = true; t.shieldN = (t.shieldN || 0) + 1; } }
     else if (k === 'rainbow') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.rainbow = 3; t.shieldN = (t.shieldN || 0) + 1; } }
+    else if (k === 'bless') { if ((t.blessN || 0) >= 1) ok = false; else { t.blessN = 1; team = this.tanks.filter(o => o.alive && (this.teamMode ? o.team === t.team : o === t)); for (const o of team) { o.hp = Math.min(o.hpMax, o.hp + 10); if (!o.shield && !(o.rainbow > 0)) o.shield = true; } team = team.map(o => this.tankView(o)); } }   // 🌸 유하영의 축복: 팀 전원 체력 +10, 방어막 1개 (라운드당 1번)
     else if (k === 'chute') t.chute = true;
     else if (k === 'spider') t.spider = true;
     else if (k === 'double') this.flags.double = true;
     else if (k === 'warp') this.flags.warp = true;
     else if (k === 'scope' || k === 'tele' || k === 'rope') { /* 휴대폰에서만 효과 (순간이동은 위치로 전달) */ }
     else ok = false;
-    this.bc({ t: 'b_item', i: t.i, k, ok, tank: this.tankView(t) });
+    this.bc({ t: 'b_item', i: t.i, k, ok, tank: this.tankView(t), team });
   }
   onSkip(uid) { // 턴 종료 버튼: 쏘지 않고 차례 넘기기
     const t = this.curOf(uid); if (!t) return;

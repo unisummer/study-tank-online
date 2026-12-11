@@ -633,10 +633,12 @@ function makeSim(w, tanks, opts) {
     if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
   /* ⚡🌊☀️ 필살기 (index.html의 ultApplyS와 같은 규칙): 제우스 = 반지름 450 안 적 체력 절반, 포세이돈 = 모든 적 피해 35 + 밀어냄, 태양신 = 모든 적 체력 1/4만 (최소 25) */
   function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow; t.shield = false; t.rainbow = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; } }
+  // 12/11: 제우스 50%(방어막 25%), 포세이돈 25%(방어막 12.5%), 방어막은 쓰고 사라짐, 무지개 방어막은 못 막음. 태양신은 그대로
+  function ultHurt(t, k, src) { const sh = t.shield; const d = Math.max(1, Math.round(t.hp * (k === 'zeus' ? (sh ? 0.25 : 0.5) : (sh ? 0.125 : 0.25)))); const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막이 막아 절반만!', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
   function ultApply(p) { const k = p.w, own = p.owner;
     const L = tanks.filter(t => t.alive && t !== own && !(S.teamMode && t.team === own.team) && (k !== 'zeus' || Math.hypot(t.x - p.x, (t.y - 10) - p.y) < 450));
-    if (k === 'zeus') { E({ e: 'bolt', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); for (const t of L) { E({ e: 'bolt', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 4, 16); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 4), r: 16, w: 'ultc' }); directHurt(t, Math.max(1, t.hp - Math.ceil(t.hp / 2)), own); } if (!L.length) text(p.x, p.y - 60, '범위 안에 적이 없어요…', '#ffffff', 20); }
-    else if (k === 'poseidon') { E({ e: 'wave', d: own.x < WW / 2 ? 1 : -1 }); for (const t of L) { directHurt(t, 35, own); if (t.alive) { const d = t.x >= own.x ? 1 : -1; t.vx = d * 320; t.vy = -240; t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; } } }
+    if (k === 'zeus') { E({ e: 'bolt', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); for (const t of L) { E({ e: 'bolt', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 4, 16); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 4), r: 16, w: 'ultc' }); ultHurt(t, 'zeus', own); } if (!L.length) text(p.x, p.y - 60, '범위 안에 적이 없어요…', '#ffffff', 20); }
+    else if (k === 'poseidon') { E({ e: 'wave', d: own.x < WW / 2 ? 1 : -1 }); for (const t of L) { ultHurt(t, 'poseidon', own); if (t.alive) { const d = t.x >= own.x ? 1 : -1; t.vx = d * 320; t.vy = -240; t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; } } }
     else if (k === 'sun') { for (const t of L) { E({ e: 'sunray', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 6, 40); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 6), r: 40, w: 'ultc' }); directHurt(t, Math.min(t.hp, Math.max(25, t.hp - Math.ceil(t.hp / 4))), own); } } }
   function warpLand(p) {
     p.dead = true; const o = p.owner; if (!o.alive) return; let x = clamp(p.x, 20, WW - 20), y = Math.min(p.y, WH - 2), k = 0;
