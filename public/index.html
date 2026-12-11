@@ -946,9 +946,9 @@ const WEAPONS={
  death:{name:'분열 대폭탄',dmg:28,r:44,price:420,pack:1,desc:'꼭대기에서 11발로 갈라져 크게 폭발'},
  gasX:{name:'초대형 독가스',dmg:20,r:40,price:500,pack:1,gas:1,desc:'초록 독 버섯구름! 반지름 300 독구름이 8차례 · 닿으면 피해 26'},
  fireX:{name:'초대형 불바다',dmg:30,r:60,price:520,pack:1,gas:1,desc:'불의 벽이 솟구쳐! 폭 960 불바다가 8차례 · 그 위에서 피해 24'},
- zeus:{name:'⚡ 제우스의 분노',dmg:0,r:20,price:1000,pack:1,ult:1,desc:'필살기! 제우스가 나타나 떨어진 곳 반지름 450 안 모든 적에게 번개 — 체력의 절반이 깎임 (방어막이 있으면 4분의 1만, 무지개 방어막은 못 막음)'},
- poseidon:{name:'🌊 포세이돈의 해일',dmg:0,r:20,price:2000,pack:1,ult:1,desc:'필살기! 맵 전체를 휩쓰는 해일 — 모든 적 체력의 4분의 1이 깎이고 멀리 밀려남 (방어막이 있으면 8분의 1, 물에 빠지면 탈락)'},
- sun:{name:'☀️ 태양신의 심판',dmg:0,r:20,price:3000,pack:1,ult:1,desc:'최강 필살기! 하늘에서 태양 광선 — 맵의 모든 적 체력이 4분의 1만 남음 (최소 피해 25)'},
+ zeus:{name:'⚡ 제우스의 분노',dmg:0,r:20,price:1000,pack:1,ult:1,desc:'필살기! 제우스가 나타나 떨어진 곳 반지름 450 안 모든 적에게 번개 — 지금 체력의 40% + 10 확정 피해 (방어막은 % 부분만 반으로, 무지개 방어막은 못 막음)'},
+ poseidon:{name:'🌊 포세이돈의 해일',dmg:0,r:20,price:2000,pack:1,ult:1,desc:'필살기! 맵 전체를 휩쓰는 해일 — 모든 적 지금 체력의 25% + 5 확정 피해, 멀리 밀려남 (방어막은 % 부분만 반으로, 물에 빠지면 탈락)'},
+ sun:{name:'☀️ 태양신의 심판',dmg:0,r:20,price:3000,pack:1,ult:1,desc:'최강 필살기! 하늘에서 태양 광선 — 맵의 모든 적 지금 체력의 30% + 8 확정 피해, 큰 구덩이 (방어막은 % 부분만 반으로)'},
  nuke:{name:'초대형 폭탄',dmg:90,r:430,price:520,pack:1,desc:'맵 가로의 1/3을 날려 버리는 폭발! 산 뒤에 숨으면 덜 다쳐요'},
  mirvc:{name:'분열 조각',dmg:20,r:26},deathc:{name:'대폭탄 조각',dmg:28,r:44},airb:{name:'폭격탄',dmg:20,r:30},napf:{name:'불덩이',dmg:9,r:16},
  tri2:{name:'2차 폭발',dmg:24,r:46},tri3:{name:'3차 폭발',dmg:26,r:60},
@@ -2431,16 +2431,18 @@ const GODSRC={
 const GODI={};for(const k in GODSRC){const im=new Image();im.src=GODSRC[k];GODI[k]=im}
 
 function ultTargets(owner,x,y,kind,tanks,teamMode){return tanks.filter(t=>t.alive&&t!==owner&&!(teamMode&&t.team===owner.team)&&(kind!=='zeus'||Math.hypot(t.x-x,(t.y-10)-y)<ULT.zeus.R))}
-// 12/11 선생님 규칙: 제우스 = 지금 체력의 50% (방어막 있으면 25%), 포세이돈 = 25% (방어막 있으면 12.5%), 방어막은 쓰고 사라짐. 무지개 방어막은 필살기를 못 막음. 태양신은 방어막과 상관없음
-function ultDmg(kind,hp,sh){if(kind==='zeus')return Math.max(1,Math.round(hp*(sh?0.25:0.5)));if(kind==='poseidon')return Math.max(1,Math.round(hp*(sh?0.125:0.25)));return Math.min(hp,Math.max(25,hp-Math.ceil(hp/4)))}
-function ultHurt(t,k,src){const sh=k!=='sun'&&t.shield,d=ultDmg(k,t.hp,sh),rb=t.rainbow;t.shield=false;t.rainbow=0;if(sh)addText(t.x,t.y-100,'🛡 방어막이 막아 절반만!','#8ff',1.6,18);hurt(t,d,src);if(t.alive)t.rainbow=rb}
+// 필살기 피해 (12/11 선생님 규칙): 지금 체력의 % + 고정 피해(확정)
+//   제우스 40% + 10 · 포세이돈 25% + 5 · 태양신 30% + 8. 방어막이 있으면 % 부분만 반으로(방어막은 쓰고 사라짐), 고정 피해는 그대로. 무지개 방어막은 못 막음
+const ULTDMG={zeus:[0.40,10],poseidon:[0.25,5],sun:[0.30,8]};
+function ultDmg(kind,hp,sh){const [pc,fx]=ULTDMG[kind];return Math.max(1,Math.round(hp*pc*(sh?0.5:1))+fx)}
+function ultHurt(t,k,src){const sh=!!t.shield,d=ultDmg(k,t.hp,sh),rb=t.rainbow;t.shield=false;t.rainbow=0;if(sh)addText(t.x,t.y-100,'🛡 방어막! % 피해 절반','#8ff',1.6,18);hurt(t,d,src);if(t.alive)t.rainbow=rb}
 function startCutscene(kind,owner,x,y){if(!G)return;G.cut={kind,name:owner?owner.name:'',mine:owner===G.me,t0:performance.now(),x,y};if(!DIR.intro)DIR.boom={x,y:y-120,t:ULT_T+1.4};sfx('ult_'+kind)}
 // 혼자 하기: 떨어진 순간
 function ultStartS(p){startCutscene(p.w,p.owner,p.x,p.y);G.delayed.push({t:ULT_T,fn:()=>ultApplyS(p)})}
 function ultApplyS(p){const k=p.w,own=p.owner;const L=ultTargets(own,p.x,p.y,k,G.tanks,G.teamMode);
   if(k==='zeus'){boltFx(p.x,p.y,true);for(const t of L){boltFx(t.x,t.y);carve(t.x,t.y+4,16);ultHurt(t,k,own)}if(!L.length)addText(p.x,p.y-60,'범위 안에 적이 없어요…','#fff',1.6,20)}
   else if(k==='poseidon'){waveFx(own.x<WW/2?1:-1);for(const t of L){ultHurt(t,k,own);if(t.alive){const d=t.x>=own.x?1:-1;t.vx=d*320;t.vy=-240;t.air=true;t.peak=t.y;t.y-=2;t.chuteOpen=false}}}
-  else if(k==='sun'){for(const t of L){sunrayFx(t.x,t.y);carve(t.x,t.y+6,40);addBoomSprite(t.x,t.y,40);directHurt(t,ultDmg(k,t.hp),own)}}
+  else if(k==='sun'){for(const t of L){sunrayFx(t.x,t.y);carve(t.x,t.y+6,40);addBoomSprite(t.x,t.y,40);ultHurt(t,k,own)}}
   updateHud()}
 function directHurt(t,d,src){const sh=t.shield,rb=t.rainbow;t.shield=false;t.rainbow=0;hurt(t,d,src);if(t.alive){t.shield=sh;t.rainbow=rb}}
 // ── 월드 효과 ──
@@ -3650,13 +3652,13 @@ function makeSim(w, tanks, opts) {
     if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
   /* ⚡🌊☀️ 필살기 (index.html의 ultApplyS와 같은 규칙): 제우스 = 반지름 450 안 적 체력 절반, 포세이돈 = 모든 적 피해 35 + 밀어냄, 태양신 = 모든 적 체력 1/4만 (최소 25) */
   function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow; t.shield = false; t.rainbow = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; } }
-  // 12/11: 제우스 50%(방어막 25%), 포세이돈 25%(방어막 12.5%), 방어막은 쓰고 사라짐, 무지개 방어막은 못 막음. 태양신은 그대로
-  function ultHurt(t, k, src) { const sh = t.shield; const d = Math.max(1, Math.round(t.hp * (k === 'zeus' ? (sh ? 0.25 : 0.5) : (sh ? 0.125 : 0.25)))); const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막이 막아 절반만!', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
+  // 12/11: 제우스 40%+10, 포세이돈 25%+5, 태양신 30%+8 — 방어막은 % 부분만 반으로(쓰고 사라짐), 무지개 방어막은 못 막음
+  function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
   function ultApply(p) { const k = p.w, own = p.owner;
     const L = tanks.filter(t => t.alive && t !== own && !(S.teamMode && t.team === own.team) && (k !== 'zeus' || Math.hypot(t.x - p.x, (t.y - 10) - p.y) < 450));
     if (k === 'zeus') { E({ e: 'bolt', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); for (const t of L) { E({ e: 'bolt', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 4, 16); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 4), r: 16, w: 'ultc' }); ultHurt(t, 'zeus', own); } if (!L.length) text(p.x, p.y - 60, '범위 안에 적이 없어요…', '#ffffff', 20); }
     else if (k === 'poseidon') { E({ e: 'wave', d: own.x < WW / 2 ? 1 : -1 }); for (const t of L) { ultHurt(t, 'poseidon', own); if (t.alive) { const d = t.x >= own.x ? 1 : -1; t.vx = d * 320; t.vy = -240; t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; } } }
-    else if (k === 'sun') { for (const t of L) { E({ e: 'sunray', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 6, 40); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 6), r: 40, w: 'ultc' }); directHurt(t, Math.min(t.hp, Math.max(25, t.hp - Math.ceil(t.hp / 4))), own); } } }
+    else if (k === 'sun') { for (const t of L) { E({ e: 'sunray', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 6, 40); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 6), r: 40, w: 'ultc' }); ultHurt(t, 'sun', own); } } }
   function warpLand(p) {
     p.dead = true; const o = p.owner; if (!o.alive) return; let x = clamp(p.x, 20, WW - 20), y = Math.min(p.y, WH - 2), k = 0;
     while ((isSolid(x, y - 2) || isSolid(x, y - 24)) && k < 120) { y--; k++; }
