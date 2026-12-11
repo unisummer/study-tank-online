@@ -266,8 +266,8 @@ function renderMiniShop(){['#olMiniShop','#orMiniShop'].forEach(renderMiniShopIn
 function renderMiniShopIn(sel){const box=$(sel);if(!box||!D)return;box.innerHTML='';
   const row=(name,have,price,buy)=>{const d=document.createElement('div');d.className='it';const can=D.gold>=price;d.innerHTML=`<b>${name}</b><span class="hv">${have}</span>`;const b=document.createElement('button');b.className=can?'':'no';b.textContent=can?`${price}G`:'골드 부족';
     b.onclick=()=>{if(D.gold>=price){D.gold-=price;buy();saveNow();sfx('coin');$('#olGold').textContent=D.gold+'G';if($('#orGold'))$('#orGold').textContent=D.gold+'G';renderMiniShop()}else openQuiz({title:'골드 채우기',earn:true})};d.appendChild(b);box.appendChild(d)};
-  WORDER.filter(k=>k!=='basic'&&!WEAPONS[k].hidden&&WEAPONS[k].price).forEach(k=>{const W=WEAPONS[k];row(`${SLOT_IC[k]||'💣'} ${W.name} ×${W.pack}`,`${D.ammo[k]||0}발`,W.price,()=>{D.ammo[k]=(D.ammo[k]||0)+W.pack})});
-  IORDER.forEach(k=>{const I=ITEMS[k];row(`${SLOT_IC[k]||'🧰'} ${I.name}`,`${D.items[k]||0}개`,I.price,()=>{D.items[k]=(D.items[k]||0)+1})})}
+  WORDER.filter(k=>k!=='basic'&&!WEAPONS[k].hidden&&WEAPONS[k].price).forEach(k=>{const W=WEAPONS[k];row(`${ICO(k,22)||SLOT_IC[k]||'💣'} ${W.name} ×${W.pack}`,`${D.ammo[k]||0}발`,W.price,()=>{D.ammo[k]=(D.ammo[k]||0)+W.pack})});
+  IORDER.forEach(k=>{const I=ITEMS[k];row(`${ICO(k,22)||SLOT_IC[k]||'🧰'} ${I.name}`,`${D.items[k]||0}개`,I.price,()=>{D.items[k]=(D.items[k]||0)+1})})}
 function quick(box,scope){const el=$(box);el.innerHTML='';QUICK.forEach(q=>{const b=document.createElement('button');b.className='chip';b.textContent=q;b.onclick=()=>send({t:'chat',text:q,scope});el.appendChild(b)})}
 quick('#olQuick','lobby');quick('#orQuick','room');
 function chatSend(inp,scope){const v=$(inp).value.trim();if(!v)return;send({t:'chat',text:v,scope});$(inp).value=''}
