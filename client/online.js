@@ -22,6 +22,7 @@ const css=`
 .fl-grid{display:grid;grid-template-columns:1fr 230px;gap:12px;margin-top:10px}.fl-main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .fl-panel{background:linear-gradient(180deg,#1b4f7a,#163d62);border:3px solid #2b6d9e;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
 .fl-h{font-weight:900;font-size:17px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e9f6ff}
+.bigact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.bigact .btn{font-size:18px;font-weight:900;padding:14px 8px;border-radius:14px;min-height:56px;box-shadow:0 3px 0 rgba(0,0,0,.35)}.bigact .shopbig{background:#1fa64a;color:#fff;border:2px solid #8ff0a8}.bigact .quizbig{border:2px solid #ffd8a8}.bigact .one{grid-column:1/-1}
 .fl-roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:300px;overflow:auto}
 .fl-room{background:#1f5f8f;border:2px solid #3f8cc4;border-radius:12px;padding:7px 10px;cursor:pointer;text-align:left;color:#fff;display:flex;flex-direction:column;gap:5px}
 .fl-room .t{display:flex;gap:8px;align-items:baseline;font-weight:900;font-size:16px;overflow:hidden;white-space:nowrap}.fl-room .no{color:#ffe066;font-family:monospace;font-size:17px}
@@ -119,7 +120,7 @@ const html=`
         <div class="fl-panel"><div class="fl-h">💬 대화보기</div><div class="on-chat" id="olChat"></div>
           <div class="chips" id="olQuick" style="margin-top:6px"></div>
           <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="inp" id="olText" maxlength="120" placeholder="채팅 (고운 말!)"><button class="btn" id="olSend">보내기</button></div></div>
-        <div class="fl-panel"><div class="fl-h">🛒 상점 <button class="btn" id="olShop" style="padding:4px 10px;font-size:13px">전체 상점 ▶</button></div><div id="olMiniShop" class="fl-shop"></div></div>
+        <div class="fl-panel"><div class="fl-h">🛒 상점</div><div class="bigact"><button class="btn shopbig one" id="olShop">🛒 전체 상점 가기</button></div><div id="olMiniShop" class="fl-shop"></div></div>
       </div>
     </div>
     <div class="fl-panel fl-side"><div class="fl-h">👥 접속 <span class="sub" id="olCount"></span></div><div id="olUsers" class="fl-users"></div></div>
@@ -143,6 +144,7 @@ const html=`
         <div class="sub" id="orMsg" style="min-height:16px;text-align:center"></div>
         <div class="row fl-btns" style="justify-content:center"><button class="btn hidden" id="orTeam">팀 바꾸기</button><button class="btn" id="orFill">🤖 빈자리 컴퓨터</button><button class="btn ghost" id="orClear">컴퓨터 빼기</button></div>
       </div>
+      <div class="fl-panel"><div class="bigact" style="margin:0"><button class="btn shopbig" id="orShop">🛒 상점 가기</button><button class="btn orange quizbig" id="orQuiz">📝 문제 풀고 골드</button></div></div>
       <div class="fl-panel hidden" id="orHostSet"><div class="fl-h">⚙ 방 설정 (방장)</div>
         <div class="sub">대결 방식</div><div class="chips" id="orMode"></div>
         <div class="sub" style="margin-top:6px">인원</div><div class="chips" id="orMax"></div>
@@ -151,9 +153,9 @@ const html=`
           <div class="sub" style="margin-top:6px">맵</div><div class="chips" id="orMap"></div>
           <div class="sub" style="margin-top:6px">문제 데이터</div><div class="chips" id="orData"></div></details>
       </div>
-      <div class="fl-panel"><div class="fl-h">🛒 상점 <button class="btn" id="orShop" style="padding:4px 10px;font-size:13px">전체 상점 ▶</button></div><div id="orMiniShop" class="fl-shop" style="max-height:230px"></div>
+      <div class="fl-panel"><div class="fl-h">🛒 바로 사기</div><div id="orMiniShop" class="fl-shop" style="max-height:230px"></div>
         <div class="row fl-btns" style="margin-top:8px">
-          <button class="btn orange" id="orSupply">📝 보급 (3문제)</button><button class="btn orange claimBtn hidden" id="orClaim"></button><button class="btn orange" id="orQuiz">📝 골드 벌기</button>
+          <button class="btn orange" id="orSupply">📝 보급 (3문제)</button><button class="btn orange claimBtn hidden" id="orClaim"></button>
           <button class="btn" id="orUp">🔧 강화</button><button class="btn" id="orVocab" style="background:#2f7fe0">📘 영단어</button><button class="btn ghost" id="orTut">❓ 안내</button></div></div>
     </div>
   </div>
