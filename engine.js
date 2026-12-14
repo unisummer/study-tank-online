@@ -504,8 +504,10 @@ function makeSim(w, tanks, opts) {
   function surfaceAt(x, y0) { let y = y0 - 20; while (y < WH && !isSolid(x, y)) y++; return y; }
   function coverMul(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 20) return 1; const n = Math.floor(L / 4); let sol = 0, tot = 0; for (let i = 0; i <= n; i++) { const d = i * 4; if (d < 6 || d > L - 14) continue; tot++; if (isSolid(x0 + (x1 - x0) * d / L, y0 + (y1 - y0) * d / L)) sol++; } return tot ? 1 - 0.7 * (sol / tot) : 1; }
 
+  const FF_MUL = 0.5; // 팀 대전 아군 피해 배율(결정 12/14: 절반)
   function hurt(t, dmg, src, cov) {
     if (!t.alive || dmg <= 0) return;
+    if (src && src !== t && S.teamMode && sameTeam(src, t)) dmg *= FF_MUL;
     if (t.rainbow > 0) { t.rainbow--; E({ e: 'hit', i: t.i, d: 0, rb: t.rainbow }); return; }
     let sh = 0; if (t.shield) { dmg *= 0.5; t.shield = false; sh = 1; }
     dmg = Math.min(t.hp, Math.max(1, Math.round(dmg))); t.hp -= dmg;
@@ -567,7 +569,7 @@ function makeSim(w, tanks, opts) {
   }
   S.envView = () => envView(S.env);
   // 자기 차례에 움직이다 독구름/불길에 들어감 → 한 번 피해 (이걸로는 죽지 않고 1은 남김)
-  S.hazTouch = function (i) { const out = []; for (const h of gasHits(S.env, tanks, i, false)) { const t = h.t; const d = Math.min(h.d, t.hp - 1); if (d <= 0) continue; t.hp -= d; const src = tanks[h.o.oi]; if (src && src !== t) { t.lastHit = src; src.dmgDealt = (src.dmgDealt || 0) + d; } out.push({ i, d, hp: t.hp, x: Math.round(t.x), y: Math.round(t.y), s: gasLabel(h.o), fire: h.o.fire ? 1 : 0, src: h.o.oi }); } return out; };
+  S.hazTouch = function (i) { const out = []; for (const h of gasHits(S.env, tanks, i, false)) { const t = h.t; const src = tanks[h.o.oi]; const ff = src && src !== t && S.teamMode && sameTeam(src, t); const d = Math.min(Math.round(h.d * (ff ? FF_MUL : 1)), t.hp - 1); if (d <= 0) continue; t.hp -= d; if (src && src !== t && !ff) { t.lastHit = src; src.dmgDealt = (src.dmgDealt || 0) + d; } out.push({ i, d, hp: t.hp, x: Math.round(t.x), y: Math.round(t.y), s: gasLabel(h.o), fire: h.o.fire ? 1 : 0, src: h.o.oi }); } return out; };
   S.resolveEnv = function (nextI) {
     WSTAT.nuke.r = w.nukeR; S.ev = []; S.proj = []; S.delayed = []; S.t = 0; S.gold = {};
     const C = { WW, WH, kind: w.kind, R, wind: S.wind, isSolid,
