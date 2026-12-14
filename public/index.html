@@ -45,7 +45,7 @@ h3{font-size:16px;margin:16px 0 8px;color:#9cc3ff}
 .shopitem.ic2 .nm{font-size:14px;font-weight:800;text-align:center;line-height:1.2;color:#fff;word-break:keep-all}
 #shTip{position:fixed;z-index:9999;max-width:280px;background:#0f1a2e;border:2px solid #ffd43b;border-radius:12px;padding:10px 12px;color:#e9eef7;font-size:13px;line-height:1.45;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
 #shTip b{display:block;font-size:16px;color:#fff;margin-bottom:4px}#shTip .tg{color:#ffd43b;margin-top:6px}
-#tray button .ico{float:left;margin:0 8px 0 0}#slW button .ico,#slI button .ico{margin-right:4px}.qs .ic .ico{display:block}
+#slW button .ico,#slI button .ico{margin-right:4px}.qs .ic .ico{display:block}
 .shopitem b{font-size:17px}
 .shopitem .desc{font-size:13px;color:#b8c7de;min-height:34px}
 .shopitem .have{font-size:13px;color:#ffd43b}
@@ -76,11 +76,19 @@ textarea.inp{min-height:70px;resize:vertical}
 .fuel .bar i{background:#4cd97b}
 #bShopHud{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px);background:#2f9e44;border-radius:999px;padding:10px 18px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #1f6e2f}
 #bQuizHud{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));background:#f08c00;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #b36800}
-.tray{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:84px;max-height:calc(100vh - 150px);overflow:auto;touch-action:pan-y;background:rgba(10,20,40,.94);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(130px,1fr));gap:8px;max-width:calc(100vw - 20px)}
-.tray button{background:#22365a;border-radius:12px;padding:10px;text-align:left;font-size:14px;font-weight:700}
-.tray button small{display:block;font-weight:500;color:#b8c7de;font-size:12px}
-.tray button.on{background:#2b6de8}
-.tray button:disabled{opacity:.4}
+.tray{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:84px;max-height:calc(100vh - 150px);background:rgba(10,20,40,.95);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;width:min(372px,calc(100vw - 20px));border:2px solid #2f4a78;z-index:60}
+.tray .trhead{display:flex;align-items:center;gap:6px}.tray .trhead b{flex:1;font-size:15px;padding-left:4px}
+.tray .trhead button{background:#3a2c08;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;color:#ffd43b}
+.tray .trhead button.x{background:#3b4a66;color:#fff;min-width:38px}
+.tray .trgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding-top:0;min-height:0;flex:1}
+.tray .tt{position:relative;background:#22365a;border-radius:12px;padding:5px 3px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid transparent;font-size:11px;font-weight:700;line-height:1.15;text-align:center;word-break:keep-all;min-height:86px;scroll-snap-align:start}
+.tray .tt .ico{width:52px;height:52px}
+.tray .tt .n{position:absolute;right:3px;top:3px;background:rgba(10,20,40,.88);color:#ffd43b;font-size:11px;font-weight:800;padding:2px 5px;border-radius:7px;line-height:1.1}
+.tray .tt.on{border-color:#ffd43b;background:#2b4f8f}
+.tray .tt:disabled{opacity:.35}
+.tray .trnav{display:flex;align-items:center;gap:6px}.tray .trnav button{flex:1;background:#2b6de8;border-radius:10px;padding:9px 0;font-size:18px;font-weight:900}
+.tray .trnav button:disabled{background:#3b4a66;opacity:.5}.tray .trnav span{min-width:46px;text-align:center;font-weight:800;color:#cfe0ff}
+@media (max-height:520px){.tray{width:min(620px,calc(100vw - 20px));bottom:70px;max-height:calc(100vh - 80px)}.tray .tt{min-height:76px}.tray .tt .ico{width:44px;height:44px}}
 #hint{position:absolute;top:104px;left:50%;transform:translateX(-50%);background:rgba(10,20,40,.7);border-radius:12px;padding:6px 12px;font-size:13px;color:#dfe8ff;pointer-events:none;text-align:center}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:12px;touch-action:pan-y}
@@ -2253,10 +2261,24 @@ setInterval(()=>{try{renderSlots()}catch(e){}},300);
 const SUPER_W=['triple','leap','napalm','air','death','nuke','dirtL'];
 let trayKind=null;
 function closeTray(){$('#tray').classList.add('hidden');trayKind=null}
-function openTray(kind){if(trayKind===kind){closeTray();return}trayKind=kind;const tr=$('#tray');tr.innerHTML='';{const sb=document.createElement('button');sb.innerHTML='⚡ 단축 슬롯에 넣기<small>자주 쓰는 포탄·아이템을 4칸에 넣어 두고 한 번에 써요</small>';sb.style.background='#3a2c08';sb.onclick=()=>{closeTray();openSlots(0)};tr.appendChild(sb)}
-  if(kind==='w'){WORDER.forEach(k=>{const W=WEAPONS[k];const cnt=k==='basic'?'∞':(D.ammo[k]||0);const b=document.createElement('button');b.innerHTML=`${ICO(k,36)}${W.name} <span class="goldtag">${cnt}</span><small>${W.desc}</small>`;b.disabled=k!=='basic'&&!(D.ammo[k]>0);if(G.weapon===k)b.classList.add('on');b.onclick=()=>{G.weapon=k;closeTray();updateHud()};tr.appendChild(b)})}
-  else{IORDER.forEach(k=>{const I=ITEMS[k];const b=document.createElement('button');b.innerHTML=`${ICO(k,36)}${I.name} <span class="goldtag">${D.items[k]||0}</span><small>${I.desc}</small>`;b.disabled=!(D.items[k]>0)||!myAimTurn()||(ITEMS[k].heal&&G.repairUsed)||(k==='chute'&&G.me.chute)||(k==='double'&&G.double)||(k==='scope'&&G.scope)||((k==='shield'||k==='rainbow')&&(G.me.shield||G.me.rainbow>0))||(k==='tele'&&G.teleArm)||(k==='warp'&&G.warp)||(k==='spider'&&G.me.spider);b.onclick=()=>{useItem(k);closeTray()};tr.appendChild(b)})}
-  tr.classList.remove('hidden')}
+function trayTile(k,obj,cnt,on,dis,onclick){const b=document.createElement('button');b.className='tt'+(on?' on':'');b.title=obj.name+' — '+obj.desc;
+  b.innerHTML=`${ICO(k,52)||SLOT_IC[k]||''}<span class="n">${cnt}</span><span>${obj.name.replace(/^[^\p{L}\p{N}]+/u,'')}</span>`;b.disabled=dis;b.onclick=onclick;return b}
+function trayNav(){const g=$('#trGrid'),nav=$('#trNav');if(!g||!nav)return;const pages=Math.max(1,Math.ceil((g.scrollHeight-4)/g.clientHeight));nav.style.display=pages>1?'flex':'none';
+  const pg=g.scrollTop+g.clientHeight>=g.scrollHeight-2?pages:Math.min(pages,Math.round(g.scrollTop/g.clientHeight)+1);$('#trPg').textContent=pg+' / '+pages;$('#trUp').disabled=g.scrollTop<=2;$('#trDn').disabled=g.scrollTop+g.clientHeight>=g.scrollHeight-2}
+function openTray(kind){if(trayKind===kind){closeTray();return}trayKind=kind;const tr=$('#tray');
+  tr.innerHTML=`<div class="trhead"><b>${kind==='w'?'💣 포탄 고르기':'🧰 아이템 쓰기'}</b><button id="trSlot">⚡ 단축 슬롯</button><button class="x" id="trX">✕</button></div><div class="trgrid" id="trGrid"></div><div class="trnav" id="trNav"><button id="trUp">▲</button><span id="trPg">1 / 1</span><button id="trDn">▼</button></div>`;
+  $('#trSlot').onclick=()=>{closeTray();openSlots(0)};$('#trX').onclick=closeTray;const gr=$('#trGrid');
+  if(kind==='w'){WORDER.forEach(k=>{const W=WEAPONS[k];const cnt=k==='basic'?'∞':(D.ammo[k]||0);gr.appendChild(trayTile(k,W,cnt,G.weapon===k,k!=='basic'&&!(D.ammo[k]>0),()=>{G.weapon=k;closeTray();updateHud()}))})}
+  else{IORDER.forEach(k=>{const I=ITEMS[k];const dis=!(D.items[k]>0)||!myAimTurn()||(ITEMS[k].heal&&G.repairUsed)||(k==='chute'&&G.me.chute)||(k==='double'&&G.double)||(k==='scope'&&G.scope)||((k==='shield'||k==='rainbow')&&(G.me.shield||G.me.rainbow>0))||(k==='tele'&&G.teleArm)||(k==='warp'&&G.warp)||(k==='spider'&&G.me.spider);gr.appendChild(trayTile(k,I,D.items[k]||0,false,dis,()=>{useItem(k);closeTray()}))})}
+  tr.classList.remove('hidden');
+  const step=d=>{gr.scrollTop=Math.round(gr.scrollTop/gr.clientHeight+d)*gr.clientHeight;setTimeout(trayNav,350)};
+  $('#trUp').onclick=()=>step(-1);$('#trDn').onclick=()=>step(1);gr.onscroll=trayNav;
+  // 손가락으로 끌어 내리기(태블릿에서 기본 스크롤이 막힐 때를 대비)
+  let sy=null,st=0,moved=false;gr.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;sy=e.clientY;st=gr.scrollTop;moved=false});
+  gr.addEventListener('pointermove',e=>{if(sy==null)return;const dy=e.clientY-sy;if(Math.abs(dy)>8){moved=true;gr.style.scrollBehavior='auto';gr.scrollTop=st-dy}});
+  const end=()=>{if(sy!=null&&moved){gr.style.scrollBehavior='';trayNav()}sy=null};gr.addEventListener('pointerup',end);gr.addEventListener('pointercancel',end);
+  gr.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+  requestAnimationFrame(trayNav)}
 $('#bWeapon').onclick=()=>{if(G)openTray('w')};
 $('#bItem').onclick=()=>{if(G)openTray('i')};
 function useItem(k){if(!myAimTurn()||!(D.items[k]>0))return;const t=G.me;if(G.online&&k!=='tele'&&window.onlineItem)return window.onlineItem(k);
