@@ -256,6 +256,7 @@ function onMsg(c, info, raw) {
     case 'b_item': if (r && r.battle) r.battle.onItem(info.uid, m); return;
     case 'b_fire': if (r && r.battle) r.battle.onFire(info.uid, m); return;
     case 'b_skip': if (r && r.battle) r.battle.onSkip(info.uid); return;
+    case 'b_boat': if (r && r.battle) r.battle.onBoat(info.uid, m); return;
     case 'b_fell': if (r && r.battle) r.battle.onFell(info.uid); return;
     case 'b_next': if (r && r.battle) r.battle.onNext(info.uid); return;
     case 'b_shop': if (r && r.battle) r.battle.onShop(info.uid, !!m.v); return;

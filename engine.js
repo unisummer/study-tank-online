@@ -464,6 +464,8 @@ function dirtW(w, cx, cy, r) {
   const WW = w.WW, x0 = Math.max(0, (cx - r) | 0), x1 = Math.min(WW - 1, (cx + r) | 0), y0 = Math.max(0, (cy - r) | 0), y1 = Math.min(w.WH - 1, (cy + r) | 0), r2 = r * r;
   for (let y = y0; y <= y1; y++) { const dy = y - cy; for (let x = x0; x <= x1; x++) { const dx = x - cx; if (dx * dx + dy * dy <= r2) w.solid[y * WW + x] = 1; } }
 }
+// 🛟 구명정 흙 바닥 (휴대폰 raftAt과 같은 모양)
+function raftW(w, cx, top) { const hw = 58, bot = Math.min(w.WH - 1, top + 42); for (let x = Math.max(0, (cx - hw) | 0); x <= Math.min(w.WW - 1, (cx + hw) | 0); x++) { const k = Math.abs(x - cx) / hw, y0 = top + Math.round(k * k * 10), y1 = bot - Math.round(k * k * 30); for (let y = Math.max(0, y0); y <= y1; y++) w.solid[y * w.WW + x] = 1; } }
 function fillW(w, x1, y1, x2, y2, v) { x1 = Math.max(0, x1 | 0); x2 = Math.min(w.WW - 1, x2 | 0); y1 = Math.max(0, y1 | 0); y2 = Math.min(w.WH - 1, w.bedrockY - 1, y2 | 0); for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) w.solid[y * w.WW + x] = v; }
 function standSpots(w) { const out = [], s = (x, y) => isSolidW(w, x, y); for (let x = 50; x < w.WW - 50; x += 14) { for (let y = 45; y < w.WH - 40; y++) { if (s(x, y) && !s(x, y - 1) && !s(x, y - 24) && !s(x, y - 44) && (s(x - 8, y + 2) || s(x + 8, y + 2))) out.push({ x, y: y - 1 }); } } return out; }
 function shuffleR(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -683,8 +685,12 @@ function makeSim(w, tanks, opts) {
     k = 0; while (!solidNear(x, y, 12) && k < 6) { x -= n.x; y -= n.y; k++; }
     t.x = clamp(x, 12, WW - 12); t.y = y + 10; return true;
   }
+  function seaLevel() { if (S.env.water != null) return S.env.water; return w.bedrockY >= WH ? WH - 8 : null; }
+  function boatSave(t, wantX) { const wy = seaLevel(); if (!t.boat || wy == null) return false; if (wantX == null && t.y <= wy + 4) return false; t.boat = false; const x = clamp(wantX != null ? wantX : t.x, 12, WW - 12), top = Math.round(wy - 10); raftW(w, x, top); t.x = x; t.y = top; t.vy = 0; t.vx = 0; t.air = false; t.chuteOpen = false; E({ e: 'boat', i: t.i, x: Math.round(x), top }); text(x, top - 60, '🛟 구명정! 흙 바닥이 생겼어요', '#bfe9ff', 20); return true; }
+  S.boatSave = boatSave;
   function tankPhysics(t, dt) {
     if (!t.alive) return;
+    if (t.boat && boatSave(t)) return;
     if (S.env.water != null && t.y > S.env.water + 6) { text(t.x, S.env.water - 40, '풍덩! 물에 잠겼어요', '#bfe9ff', 22); killTank(t, 'fall'); return; }
     if (t.spider && spiderPhysics(t, dt)) return;
     if (!t.spider) { let n = 0; while (isSolid(t.x, t.y - 2) && n < 120) { t.y--; n++; } t.rot = 0; }

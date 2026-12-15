@@ -30,7 +30,7 @@ class Battle {
   bc(o) { this.io.bc(o); }
   loadout(uid) { return (this.room.loadouts && this.room.loadouts[uid]) || {}; }
 
-  tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), frozen: t.frozen ? 1 : 0, fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' }; }
+  tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), frozen: t.frozen ? 1 : 0, fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' , boat: !!t.boat }; }
   roundInfo() { return { mapArg: this.mapArg || this.room.map, round: this.round, total: this.total, seed: this.seed, kind: this.world.kind, teamMode: this.teamMode, teamWins: this.teamWins, tanks: this.tanks.map(t => this.tankView(t)), crates: this.sim.crates.map(c => ({ id: c.id, x: c.x, y: c.y })), turnSec: this.turnSec, data: this.room.data, tw: this.sim.twView ? this.sim.twView() : [], env: this.sim.envView() }; }
 
   startRound() {
@@ -55,7 +55,7 @@ class Battle {
       const hpMax = Math.round(100 * (1 + 0.03 * armor));
       return { i, uid: p.uid, name: p.name, team: p.team, isAI: p.ai, color: p.color, x: spawns[i].x, y: spawns[i].y, vx: 0, vy: 0, air: false, peak: 0,
         hp: hpMax, hpMax, alive: true, angle: spawns[i].x < this.world.WW / 2 ? -Math.PI / 4 : -Math.PI * 3 / 4, dmgMul: 1 + 0.03 * barrel, fuelMax: 100 * (1 + 0.03 * engine),
-        skin: p.ai ? p.aiSkin : (lo.skin || 'tank'), shield: !!lo.startShield && !p.ai, tier: p.uid && this.io.tier ? this.io.tier(p.uid) : null, rainbow: 0, chute: false, spider: false, rot: 0, roundKills: 0, ammo: p.ai ? AI_AMMO() : null };
+        skin: p.ai ? p.aiSkin : (lo.skin || 'tank'), shield: !!lo.startShield && !p.ai, tier: p.uid && this.io.tier ? this.io.tier(p.uid) : null, rainbow: 0, chute: false, boat: false, spider: false, rot: 0, roundKills: 0, ammo: p.ai ? AI_AMMO() : null };
     });
     this.sim = E.makeSim(this.world, this.tanks, { teamMode: this.teamMode });
     this.roundGold = {}; this.ops = []; this.cycle = 1;
@@ -153,6 +153,7 @@ class Battle {
     else if (k === 'rainbow') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.rainbow = 3; t.shieldN = (t.shieldN || 0) + 1; } }
     else if (k === 'bless') { if ((t.blessN || 0) >= 1) ok = false; else { t.blessN = 1; team = this.tanks.filter(o => o.alive && (this.teamMode ? o.team === t.team : o === t)); for (const o of team) { o.hp = Math.min(o.hpMax, o.hp + 10); if (!o.shield && !(o.rainbow > 0)) o.shield = true; } team = team.map(o => this.tankView(o)); } }   // 🌸 유하영의 축복: 팀 전원 체력 +10, 방어막 1개 (라운드당 1번)
     else if (k === 'chute') t.chute = true;
+    else if (k === 'boat') { if (t.boat) ok = false; else t.boat = true; }
     else if (k === 'spider') t.spider = true;
     else if (k === 'double') this.flags.double = true;
     else if (k === 'warp') this.flags.warp = true;
@@ -171,6 +172,8 @@ class Battle {
     const ang = +m.a, pow = clamp(+m.pw || 50, 5, 200); if (!isFinite(ang)) return;
     this.doShot(t, ang, pow, w, { double: this.flags.double || !!m.dbl, warp: this.flags.warp || !!m.warp, secondW: m.w2 && E.WSTAT[m.w2] ? m.w2 : 'basic' });
   }
+  // 내 차례에 직접 움직이다 물에 빠졌는데 구명정이 있을 때 (휴대폰이 알려 줌)
+  onBoat(uid, m) { const t = this.curOf(uid); if (!t || !t.boat) return; this.sim.ev = []; this.sim.t = 0; const ok = this.sim.boatSave(t, +m.x || t.x); const ev = this.sim.ev; this.sim.ev = null; if (ok) this.bc({ t: 'b_ev', ev }); }
   onFell(uid) { const t = this.curOf(uid); if (!t) return; this.sim.ev = []; this.sim.t = 0; this.sim.gold = {}; this.sim.killTank(t, 'fall'); const ev = this.sim.ev; this.sim.ev = null; this.addGold(this.sim.gold); this.bc({ t: 'b_ev', ev }); this.state = 'resolve'; this.later(() => this.nextTurn(), 1200); }
   onNext(uid) { this.next.add(uid); if (this.shopping && this.shopping.delete(uid)) this.bcShopping(); this.checkNext(); }
   // 라운드 사이 상점: 상점에 있는 사람이 있으면 자동 시작을 미룸 (라운드가 끝나고 최대 90초)

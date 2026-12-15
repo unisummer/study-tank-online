@@ -373,8 +373,8 @@ function buildTerrain(world){
 }
 function mkTank(v,players){const p=players[v.i]||(players[v.i]={name:v.name,points:0,kills:0,dmg:0,isAI:v.isAI});
   return {i:v.i,uid:v.uid,p,team:v.team,name:v.name,color:v.color,isAI:v.isAI,x:v.x,y:v.y,vx:0,vy:0,air:false,peak:v.y,hp:v.hp,hpMax:v.hpMax,alive:v.alive,angle:v.angle,
-    dmgMul:v.dmgMul,fuelMax:v.fuelMax,fuel:0,shield:v.shield,rainbow:v.rainbow,chute:v.chute,spider:v.spider,rot:v.rot||0,roundKills:v.roundKills||0,tier:v.tier||null,skin:v.skin||'tank',lastHit:null,deathOrder:0,tx:v.x,ty:v.y}}
-function setFromView(t,v){Object.assign(t,{x:v.x,y:v.y,tx:v.x,ty:v.y,hp:v.hp,alive:v.alive,shield:v.shield,rainbow:v.rainbow,chute:v.chute,spider:v.spider,rot:v.rot||0,isAI:v.isAI,frozen:v.frozen||0});if(t!==G.me||G.cur!==G.me)t.angle=v.angle;t.vx=0;t.vy=0;t.air=false}
+    dmgMul:v.dmgMul,fuelMax:v.fuelMax,fuel:0,shield:v.shield,rainbow:v.rainbow,chute:v.chute,boat:!!v.boat,spider:v.spider,rot:v.rot||0,roundKills:v.roundKills||0,tier:v.tier||null,skin:v.skin||'tank',lastHit:null,deathOrder:0,tx:v.x,ty:v.y}}
+function setFromView(t,v){Object.assign(t,{x:v.x,y:v.y,tx:v.x,ty:v.y,hp:v.hp,alive:v.alive,shield:v.shield,rainbow:v.rainbow,chute:v.chute,boat:!!v.boat,spider:v.spider,rot:v.rot||0,isAI:v.isAI,frozen:v.frozen||0});if(t!==G.me||G.cur!==G.me)t.angle=v.angle;t.vx=0;t.vy=0;t.air=false}
 
 function onRound(info){
   BT.eng=!!(ON.room&&ON.room.data==='eng');
@@ -420,6 +420,7 @@ function boomFx(e){const W=WEAPONS[e.w]||{r:e.r};const r=e.r;
 function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
   switch(e.e){
     case 'boom':boomFx(e);break;
+    case 'boat':if(!t)break;raftAt(e.x,e.top);t.boat=false;t.x=t.tx=e.x;t.y=t.ty=e.top;t.vy=0;t.vx=0;t.air=false;if(typeof splashFx==='function')splashFx(e.x,e.top+10);break;
     case 'hit':if(!t)break;
       if(e.rb!==undefined&&!e.d){t.rainbow=e.rb;addText(t.x,t.y-58,e.rb?`무지개 방어막! (남은 ${e.rb}번)`:'무지개 방어막 깨짐!','#ffd6ff',1.2,16);break}
       if(e.sh){t.shield=false;addText(t.x,t.y-58,'방어막!','#8ff',1,16)}
@@ -519,6 +520,7 @@ window.onlineFire=function(ang,pow,w){if(!G||G.state!=='aim'||G.cur!==G.me)retur
   if(G.weapon!=='basic'&&!haveAmmo(me2,G.weapon))G.weapon='basic';
   me2.angle=ang;me2.lastPow=pow;G.ghost=null;G.state='sent';
   send({t:'b_fire',a:+ang.toFixed(4),pw:pow,w,x:+me2.x.toFixed(1),y:+me2.y.toFixed(1),dbl:!!w2,w2:w2||undefined,warp:!!warp});updateHud()};
+window.onlineBoat=function(x){send({t:'b_boat',x:+x.toFixed(1)})};
 window.onlineSkip=function(){if(!G||G.state!=='aim'||G.cur!==G.me)return;const t=G.me;G.ghost=null;send({t:'b_pos',x:+t.x.toFixed(1),y:+t.y.toFixed(1),a:+t.angle.toFixed(3),r:+(t.rot||0).toFixed(2)});send({t:'b_skip'});G.state='sent';updateHud()};
 window.onlineItem=function(k){const t=G.me;if(k==='bless'&&(t.blessN||0)>=1){toast('유하영의 축복은 한 라운드에 1번만 쓸 수 있어요');return}
   if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow')&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
@@ -527,7 +529,7 @@ window.onlineItem=function(k){const t=G.me;if(k==='bless'&&(t.blessN||0)>=1){toa
   send({t:'b_item',k})};
 function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;const mine=m.i===BT.myI;if(m.ok){if(ITEMS[m.k]&&ITEMS[m.k].heal)t.healN=(t.healN||0)+1;if(m.k==='shield'||m.k==='rainbow')t.shieldN=(t.shieldN||0)+1}
   if(!m.ok){if(mine)toast('지금은 쓸 수 없어요');return}
-  const v=m.tank;t.hp=v.hp;t.shield=v.shield;t.rainbow=v.rainbow;t.chute=v.chute;if(v.spider&&!t.spider){t.spider=true;t.detachT=0}
+  const v=m.tank;t.hp=v.hp;t.shield=v.shield;t.rainbow=v.rainbow;t.chute=v.chute;t.boat=!!v.boat;if(v.spider&&!t.spider){t.spider=true;t.detachT=0}
   if(m.k==='bless'&&m.team){t.blessN=1;const L=[];for(const tv of m.team){const o=G.tanks[tv.i];if(o){o.hp=tv.hp;o.shield=tv.shield;L.push(o)}}startCutscene('bless',t,t.x,t.y);setTimeout(()=>{if(G)L.forEach(blessFx)},1900)}
   const k=m.k,I=ITEMS[k]||{name:k};
   if(mine){D.items[k]=Math.max(0,(D.items[k]||0)-1);saveNow();
