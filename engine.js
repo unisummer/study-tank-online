@@ -11,7 +11,7 @@ const GRAV = 520, VMAX = 950, WINDMAX = 150;
 const WSTAT = {
   basic: { dmg: 30, r: 30 }, zeus: { dmg: 0, r: 20, ult: 1 }, poseidon: { dmg: 0, r: 20, ult: 1 }, earth: { dmg: 0, r: 20, ult: 1 }, sun: { dmg: 0, r: 20, ult: 1 }, gasX: { dmg: 20, r: 40, gas: 1 }, fireX: { dmg: 30, r: 60, gas: 1 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
   mirv: { dmg: 20, r: 26 }, roller: { dmg: 34, r: 34 }, dirtS: { dmg: 0, r: 36, dirt: 1 }, dirt: { dmg: 0, r: 62, dirt: 1 },
-  dirtL: { dmg: 0, r: 105, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
+  dirtL: { dmg: 0, r: 105, dirt: 1 }, dirtX: { dmg: 0, r: 300, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
   air: { dmg: 20, r: 30 }, death: { dmg: 28, r: 44 }, nuke: { dmg: 90, r: 430 }, mirvc: { dmg: 20, r: 26 },
   deathc: { dmg: 28, r: 44 }, airb: { dmg: 20, r: 30 }, napf: { dmg: 9, r: 16 }, tri2: { dmg: 24, r: 46 }, tri3: { dmg: 26, r: 60 },
   bolt: { dmg: 18, r: 24 }, meteor: { dmg: 26, r: 44 }, lava: { dmg: 14, r: 22 },
@@ -641,7 +641,7 @@ function makeSim(w, tanks, opts) {
   function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
   // 🟫 대지신의 분노 (index.html earthPlan·earthFill과 같은 규칙)
   function earthPlan(L) { const R = Math.random, deps = []; for (const t of L) { const full = R() < 0.45, top = full ? t.y - 80 - R() * 36 : t.y - 30 - R() * 16; deps.push({ x: Math.round(t.x), hw: Math.round(75 + R() * 35), top: Math.round(top), H: Math.round(t.y + 12 - top) }); }
-    for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(16 + R() * 30), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
+    for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(h * 2.2 + 10 + R() * 20), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
   function earthFill(d) { for (let x = Math.max(0, d.x - d.hw); x <= Math.min(WW - 1, d.x + d.hw); x++) { const k = (x - d.x) / d.hw, y0 = Math.round(d.top + d.H * k * k); if (y0 < 0 || y0 >= WH || isSolid(x, y0)) continue; let y = y0; while (y < WH - 1 && !isSolid(x, y) && y - y0 < 200) y++; if (!isSolid(x, y)) continue; for (let yy = y0; yy < y; yy++) w.solid[yy * WW + x] = 1; } }
   function ultApply(p) { const k = p.w, own = p.owner;
     const L = tanks.filter(t => t.alive && t !== own && !(S.teamMode && t.team === own.team) && (k !== 'zeus' || Math.hypot(t.x - p.x, (t.y - 10) - p.y) < 450));

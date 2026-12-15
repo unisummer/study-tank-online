@@ -909,6 +909,9 @@ function wSfx(type){if(!AC||!D||!D.set.sound)return false;const t=AC.currentTime
     case 'hoof':{const f=Math.random()<0.5?1:1.12;sOsc(t,'sine',520*f,300*f,0.05,0.12,0.002);sNoise(t,0.04,'bandpass',1800,1200,0.07,0.002,2);return true}
   }return false}
 function fireSnd(w){w=w||'basic';const T=/^(multi|homing|homing0|mirv|triple|air|death)$/.test(w)?'fx_missile':/^gas/.test(w)?'fx_gas':/^(fire|napalm)$/.test(w)?'fx_flame':/^(nuke|gasX|fireX|zeus|poseidon|sun)$/.test(w)?'fx_heavy':w==='leap'?'fx_boing':w==='scatter'?'fx_shot':w==='drill'?'fx_drill':w==='shock'?'fx_shock':/^dirt/.test(w)?'fx_dirt':'fire';sfx(T)}
+// ⛰️ 초대형 흙폭탄 연출: 화면 번쩍·크게 흔들림·흙 알갱이 분수
+function bigDirtFx(x,y,r){G.flash=Math.max(G.flash||0,0.45);G.shake=Math.max(G.shake||0,30);addText(x,y-r-40,'⛰️ 초대형 흙폭탄!','#ffe8b0',2,30);try{sfx('bigboom')}catch(e){}
+  for(let i=0;i<160;i++){const a=rand(Math.PI*1.05,Math.PI*1.95),sp=rand(150,700);G.parts.push({x:x+rand(-r*0.6,r*0.6),y:y-rand(0,r*0.5),vx:Math.cos(a)*sp*0.6,vy:Math.sin(a)*sp,life:rand(1,2),max:2,size:rand(4,10),color:i%2?theme.d1:theme.d2,grav:520})}}
 function boomSnd(w,r){w=w||'';const T=w==='gasX'||w==='fireX'?'bigboom':/^gas/.test(w)?'bx_gas':/^(fire|napalm)$/.test(w)?'bx_fire':/^dirt/.test(w)?'bx_dirt':w==='bolt'?'bx_zap':w==='shock'?'bx_shock':w==='drill'?'bx_under':(r>50||w==='nuke'||w==='death')?'bigboom':(/^(multi|mirvc|scatter|tri2)$/.test(w)||r<22)?'bx_small':'boom';sfx(T)}
 // 이동 소리: 탱크는 낮은 엔진·바퀴 덜컹, 유니콘은 또각또각 발굽
 const ENG={g:null,hoofT:0};
@@ -976,6 +979,7 @@ const W={
  dirtS:dirt(32,52,14,14),
  dirt:dirt(32,54,21,22),
  dirtL:dirt(32,58,29,36),
+ dirtX:'<path d="M2 60 L16 30 L24 38 L32 14 L42 34 L48 26 L62 60 Z" fill="#a0612b" stroke="'+O+'" stroke-width="2.2" stroke-linejoin="round"/><path d="M28 22 L32 14 L37 24" stroke="#d9a066" stroke-width="2.5" fill="none"/><circle cx="22" cy="48" r="2.5" fill="#7a4419"/><circle cx="40" cy="50" r="3" fill="#7a4419"/><text x="50" y="18" font-size="16" font-weight="900" text-anchor="middle" fill="#ffd43b" stroke="'+O+'" stroke-width="1" font-family="sans-serif">XL</text>',
  triple:boom(32,32,10,'#ffd43b','#fff')+'<circle cx="32" cy="32" r="18" fill="none" stroke="#ff922b" stroke-width="3"/><circle cx="32" cy="32" r="26" fill="none" stroke="#f03e3e" stroke-width="3"/>',
  leap:'<ellipse cx="32" cy="40" rx="17" ry="12" fill="#51cf66" stroke="'+O+'" stroke-width="2.5"/><circle cx="23" cy="28" r="6" fill="#51cf66" stroke="'+O+'" stroke-width="2.3"/><circle cx="41" cy="28" r="6" fill="#51cf66" stroke="'+O+'" stroke-width="2.3"/><circle cx="23" cy="28" r="2.6" fill="'+O+'"/><circle cx="41" cy="28" r="2.6" fill="'+O+'"/><path d="M24 43 Q32 49 40 43" stroke="'+O+'" stroke-width="2" fill="none"/><path d="M6 18 Q12 6 18 16 M46 10 Q52 0 58 10" fill="none" stroke="#ffd43b" stroke-width="2" stroke-dasharray="2 3"/>',
  air:'<g transform="translate(32 16)"><path d="M-20 0 H20 L14 -4 H-2 L-10 -12 H-14 L-10 0 M-4 0 L-12 8 H-8 L4 0" fill="#adb5bd" stroke="'+O+'" stroke-width="2" stroke-linejoin="round"/></g>'+[18,28,38,48].map((x,i)=>bomb(x,34+(i%2)*12,4.5,'#343a40',0)).join(''),
@@ -1028,6 +1032,7 @@ const WEAPONS={
  dirtS:{name:'흙폭탄 소',dmg:0,r:36,price:40,pack:3,dirt:true,desc:'작은 흙더미 · 길 막기, 발판 만들기'},
  dirt:{name:'흙폭탄 중',dmg:0,r:62,price:80,pack:2,dirt:true,desc:'탱크를 흙에 묻어 버림'},
  dirtL:{name:'흙폭탄 대',dmg:0,r:105,price:150,pack:1,dirt:true,desc:'거대한 흙산! 여러 대를 통째로 묻음'},
+ dirtX:{name:'초대형 흙폭탄',dmg:0,r:300,price:450,pack:1,dirt:true,desc:'초대형 폭탄의 흙 버전! 맵을 가르는 거대한 흙산이 솟아 지형을 통째로 바꿈'},
  triple:{name:'3중 폭발탄',dmg:24,r:34,price:220,pack:1,desc:'같은 자리에서 점점 크게 3번 폭발'},
  leap:{name:'개구리탄',dmg:22,r:30,price:160,pack:1,desc:'통통 튀며 4번 폭발'},
  napalm:{name:'불꽃탄',dmg:9,r:16,price:180,pack:1,desc:'불덩이 12개가 땅을 타고 흘러내림'},
@@ -1044,7 +1049,7 @@ const WEAPONS={
  tri2:{name:'2차 폭발',dmg:24,r:46},tri3:{name:'3차 폭발',dmg:26,r:60},
  bolt:{name:'번개',dmg:18,r:24},meteor:{name:'운석',dmg:26,r:44},lava:{name:'용암',dmg:14,r:22}
 };
-const WORDER=['basic','scatter','mid','multi','homing','gasS','gasM','gasL','fire','big','dig','drill','shock','roller','mirv','dirtS','dirt','dirtL','triple','leap','napalm','air','death','gasX','fireX','nuke','zeus','poseidon','earth','sun'];
+const WORDER=['basic','scatter','mid','multi','homing','gasS','gasM','gasL','fire','big','dig','drill','shock','roller','mirv','dirtS','dirt','dirtL','dirtX','triple','leap','napalm','air','death','gasX','fireX','nuke','zeus','poseidon','earth','sun'];
 const SUPER=['triple','leap','napalm','air','death','nuke','dirtL'];
 const ITEMS={
  repairS:{name:'수리 키트 소',desc:'체력 15 회복 · 한 턴 1번, 라운드당 3번',price:50,heal:15},
@@ -1764,7 +1769,7 @@ function explode(p){
     G.delayed.push({t:0.02*i,p:sub('napf',{y:y-2,x:p.x+rand(-10,10),vx:rand(-160,160),vy:rand(-180,-60),napalm:true})})}}
   if(p.w==='air'){addText(p.x,p.y-60,'하늘 폭격!','#ffd43b',1.6,26);for(let i=0;i<9;i++)G.delayed.push({t:0.5+i*0.12,p:sub('airb',{x:p.x+(i-4)*34+rand(-12,12),y:-40-rand(0,120),vx:rand(-15,15),vy:250})})}
   if(p.w==='nuke'){addText(p.x,p.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30;nukeFx(p.x,p.y,W.r)}
-  if(W.dirt){addDirt(p.x,p.y,W.r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-p.x,t.y-10-p.y)<W.r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
+  if(W.dirt){addDirt(p.x,p.y,W.r);if(p.w==='dirtX')bigDirtFx(p.x,p.y,W.r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-p.x,t.y-10-p.y)<W.r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(W.r*0.5);i++)G.parts.push({x:p.x,y:p.y,vx:rand(-W.r*2,W.r*2),vy:rand(-W.r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,W.r/8);G.flyT=0;sfx('boom');return}
   const hits=[];for(const t of G.tanks){if(!t.alive)continue;const d=Math.hypot(t.x-p.x,(t.y-10)-p.y);const R=W.r+14;
     if(d<R){const f=1-Math.max(0,d-8)/R*0.75;const cov=coverMul(p.x,p.y,t.x,t.y-10);hits.push([t,W.dmg*f*cov*p.owner.dmgMul*(p.dmgX||1),cov])}}
@@ -2258,7 +2263,7 @@ addEventListener('keyup',e=>{const c=e.code||e.key;if(['ArrowUp','KeyW','ArrowDo
 
 /* ---------- 무기 · 아이템 선택 ---------- */
 // ⚡ 단축 슬롯 4칸 (포트리스2처럼): 사 둔 포탄·아이템을 넣어 두고 한 번 눌러 바로 장전·사용
-const SLOT_IC={earth:'🟫',basic:'💣',scatter:'🎆',mid:'💥',multi:'🚀',homing:'🎯',gasS:'☠',gasM:'☠',gasL:'☠',fire:'🔥',big:'💣',dig:'⛏',drill:'🔩',shock:'💨',mirv:'✴️',roller:'⚙️',dirtS:'🟫',dirt:'🟫',dirtL:'🟫',triple:'💫',leap:'🐸',napalm:'🔥',air:'✈️',death:'💀',nuke:'☢️',gasX:'☣️',fireX:'🌋',bless:'🌸',zeus:'⚡',poseidon:'🌊',sun:'☀️',
+const SLOT_IC={earth:'🟫',basic:'💣',scatter:'🎆',mid:'💥',multi:'🚀',homing:'🎯',gasS:'☠',gasM:'☠',gasL:'☠',fire:'🔥',big:'💣',dig:'⛏',drill:'🔩',shock:'💨',mirv:'✴️',roller:'⚙️',dirtS:'🟫',dirt:'🟫',dirtL:'🟫',dirtX:'⛰️',triple:'💫',leap:'🐸',napalm:'🔥',air:'✈️',death:'💀',nuke:'☢️',gasX:'☣️',fireX:'🌋',bless:'🌸',zeus:'⚡',poseidon:'🌊',sun:'☀️',
   repairS:'🩹',repair:'🧰',repairL:'❤️',scope:'🔭',double:'✌️',shield:'🛡',rainbow:'🌈',chute:'🪂',boat:'🛟',tele:'🌀',warp:'🛸',spider:'🕷',rope:'🕸'};
 function slotsOf(){if(!D.slots||D.slots.length!==4)D.slots=['w:mid','w:multi','i:repairS','i:scope'];return D.slots}
 function slotInfo(v){if(!v)return null;const [t,k]=v.split(':');if(t==='w'&&WEAPONS[k])return{t,k,name:WEAPONS[k].name,cnt:k==='basic'?'∞':(D.ammo[k]||0)};if(t==='i'&&ITEMS[k])return{t,k,name:ITEMS[k].name,cnt:D.items[k]||0};return null}
@@ -2573,17 +2578,25 @@ function ultApplyS(p){const k=p.w,own=p.owner;const L=ultTargets(own,p.x,p.y,k,G
   updateHud()}
 /* 🟫 대지신의 분노 (12/15): 맵 전체 흙비 + 적마다 흙더미(최소 절반, 45%는 완전히 갇힘). 서버 engine.js의 earthPlan·earthFill과 같은 규칙 */
 function earthPlan(L,R){const deps=[];for(const t of L){const full=R()<0.45,top=full?t.y-80-R()*36:t.y-30-R()*16;deps.push({x:Math.round(t.x),hw:Math.round(75+R()*35),top:Math.round(top),H:Math.round(t.y+12-top)})}
-  for(let i=0;i<26;i++){const x=Math.round(40+R()*(WW-80));let sy=0;while(sy<WH&&!isSolid(x,sy))sy++;if(sy>=WH-30)continue;const h=12+R()*28;deps.push({x,hw:Math.round(16+R()*30),top:Math.round(sy-h),H:Math.round(h+6)})}return deps}
+  for(let i=0;i<26;i++){const x=Math.round(40+R()*(WW-80));let sy=0;while(sy<WH&&!isSolid(x,sy))sy++;if(sy>=WH-30)continue;const h=12+R()*28;deps.push({x,hw:Math.round(h*2.2+10+R()*20),top:Math.round(sy-h),H:Math.round(h+6)})}return deps}
 function earthFill(d,cols){for(let x=Math.max(0,d.x-d.hw);x<=Math.min(WW-1,d.x+d.hw);x++){const k=(x-d.x)/d.hw,y0=Math.round(d.top+d.H*k*k);if(y0<0||y0>=WH||isSolid(x,y0))continue;let y=y0;while(y<WH-1&&!isSolid(x,y)&&y-y0<200)y++;if(!isSolid(x,y))continue;for(let yy=y0;yy<y;yy++)solid[yy*WW+x]=1;cols.push([x,y0,y])}}
 function earthApply(deps,bur){const cols=[];for(const d of deps)earthFill(d,cols);
   G.earthAnim={cols,t0:performance.now(),done:cols.map(c=>c[2])};G.shake=Math.max(G.shake||0,20);sfx('bigboom');
   for(const t of bur){if(!t||!t.alive)continue;t.buried=true;t.vx=0;t.vy=0;addText(t.x,t.y-70,'🟫 흙에 갇혔어요!','#e8b878',2,20)}
   for(let i=0;i<220;i++){const c=cols[(Math.random()*cols.length)|0];if(!c)break;G.parts.push({x:c[0]+rand(-6,6),y:c[1]-rand(200,700),vx:rand(-20,20),vy:rand(380,620),life:rand(0.6,1.6),max:1.6,size:rand(3,6),color:Math.random()<0.5?theme.d1:theme.d2,grav:400,sq:1})}}
-function drawEarthAnim(){const A=G&&G.earthAnim;if(!A)return;const f=Math.min(1,(performance.now()-A.t0)/1600);
+function drawEarthAnim(){const A=G&&G.earthAnim;if(!A)return;const now=performance.now(),D=2400,f=Math.min(1,(now-A.t0)/D),dt=Math.min(0.05,(now-(A.last||now))/1000);A.last=now;A.rain=A.rain||[];
+  // ① 아래에서 차오르는 흙(지형 그림)
   tctx.save();for(let n=0;n<A.cols.length;n++){const [x,top,bot]=A.cols[n],want=Math.round(bot-(bot-top)*f),from=A.done[n];if(want>=from)continue;
     const g=tctx.createLinearGradient(0,want,0,from);g.addColorStop(0,theme.d1);g.addColorStop(1,theme.d2);tctx.fillStyle=g;tctx.fillRect(x,want,1,from-want);A.done[n]=want}
-  tctx.restore();if(f<1&&Math.random()<0.8){for(let i=0;i<6;i++){const x=cam.x+rand(-700,700);G.parts.push({x,y:cam.y-rand(300,500),vx:rand(-15,15),vy:rand(420,640),life:1.4,max:1.4,size:rand(2,5),color:Math.random()<0.5?theme.d1:theme.d2,grav:300})}}
-  if(f>=1)G.earthAnim=null}
+  tctx.restore();
+  // ② 하늘에서 비처럼 쏟아지는 흙 알갱이: 흙더미 위로 집중, 쌓이는 높이에 닿으면 흙먼지
+  if(f<0.97&&A.cols.length){for(let k=0;k<18;k++){const n=(Math.random()*A.cols.length)|0,c=A.cols[n];A.rain.push({x:c[0]+rand(-2,2),y:c[1]-rand(260,620),vy:rand(620,900),n,s:rand(2.5,5),c:Math.random()<0.5?theme.d1:theme.d2})}
+    const vw=(cv.width/(cam.z||1))/2;for(let k=0;k<6;k++)A.rain.push({x:cam.x+rand(-vw,vw),y:cam.y-rand(420,700),vy:rand(560,820),n:-1,s:rand(2,4),c:Math.random()<0.5?theme.d1:theme.d2})}
+  ctx.save();for(const r of A.rain){r.y+=r.vy*dt;const land=r.n>=0?A.done[r.n]:null;
+    if((land!=null&&r.y>=land)||(land==null&&isSolid(r.x,r.y+1))||r.y>WH){r.dead=1;if(Math.random()<0.25)G.parts.push({x:r.x,y:(land!=null?land:r.y)-2,vx:rand(-60,60),vy:rand(-140,-50),life:0.45,max:0.45,size:rand(2,4),color:theme.d1,grav:500});continue}
+    ctx.fillStyle='rgba(60,35,15,.35)';ctx.fillRect(r.x-r.s/2+0.5,r.y-r.s*3,r.s-1,r.s*2.4);ctx.fillStyle=r.c;ctx.fillRect(r.x-r.s/2,r.y-r.s/2,r.s,r.s)}
+  ctx.restore();A.rain=A.rain.filter(r=>!r.dead);
+  if(f>=1&&!A.rain.length)G.earthAnim=null}
 function directHurt(t,d,src){const sh=t.shield,rb=t.rainbow;t.shield=false;t.rainbow=0;hurt(t,d,src);if(t.alive){t.shield=sh;t.rainbow=rb}}
 // ── 월드 효과 ──
 function boltFx(x,y,center){if(!G)return;(G.bolts||(G.bolts=[])).push({x,y,t0:performance.now(),seed:Math.random()*99,big:!!center});G.flash=Math.max(G.flash||0,0.5);G.shake=Math.max(G.shake||0,center?10:16);if(!center){sfx('bx_zap');addText(x,y-80,'⚡ 제우스의 번개!','#ffe066',1.6,22)}}
@@ -3198,7 +3211,7 @@ const GRAV = 520, VMAX = 950, WINDMAX = 150;
 const WSTAT = {
   basic: { dmg: 30, r: 30 }, zeus: { dmg: 0, r: 20, ult: 1 }, poseidon: { dmg: 0, r: 20, ult: 1 }, earth: { dmg: 0, r: 20, ult: 1 }, sun: { dmg: 0, r: 20, ult: 1 }, gasX: { dmg: 20, r: 40, gas: 1 }, fireX: { dmg: 30, r: 60, gas: 1 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
   mirv: { dmg: 20, r: 26 }, roller: { dmg: 34, r: 34 }, dirtS: { dmg: 0, r: 36, dirt: 1 }, dirt: { dmg: 0, r: 62, dirt: 1 },
-  dirtL: { dmg: 0, r: 105, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
+  dirtL: { dmg: 0, r: 105, dirt: 1 }, dirtX: { dmg: 0, r: 300, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
   air: { dmg: 20, r: 30 }, death: { dmg: 28, r: 44 }, nuke: { dmg: 90, r: 430 }, mirvc: { dmg: 20, r: 26 },
   deathc: { dmg: 28, r: 44 }, airb: { dmg: 20, r: 30 }, napf: { dmg: 9, r: 16 }, tri2: { dmg: 24, r: 46 }, tri3: { dmg: 26, r: 60 },
   bolt: { dmg: 18, r: 24 }, meteor: { dmg: 26, r: 44 }, lava: { dmg: 14, r: 22 },
@@ -3828,7 +3841,7 @@ function makeSim(w, tanks, opts) {
   function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
   // 🟫 대지신의 분노 (index.html earthPlan·earthFill과 같은 규칙)
   function earthPlan(L) { const R = Math.random, deps = []; for (const t of L) { const full = R() < 0.45, top = full ? t.y - 80 - R() * 36 : t.y - 30 - R() * 16; deps.push({ x: Math.round(t.x), hw: Math.round(75 + R() * 35), top: Math.round(top), H: Math.round(t.y + 12 - top) }); }
-    for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(16 + R() * 30), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
+    for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(h * 2.2 + 10 + R() * 20), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
   function earthFill(d) { for (let x = Math.max(0, d.x - d.hw); x <= Math.min(WW - 1, d.x + d.hw); x++) { const k = (x - d.x) / d.hw, y0 = Math.round(d.top + d.H * k * k); if (y0 < 0 || y0 >= WH || isSolid(x, y0)) continue; let y = y0; while (y < WH - 1 && !isSolid(x, y) && y - y0 < 200) y++; if (!isSolid(x, y)) continue; for (let yy = y0; yy < y; yy++) w.solid[yy * WW + x] = 1; } }
   function ultApply(p) { const k = p.w, own = p.owner;
     const L = tanks.filter(t => t.alive && t !== own && !(S.teamMode && t.team === own.team) && (k !== 'zeus' || Math.hypot(t.x - p.x, (t.y - 10) - p.y) < 450));
@@ -4390,7 +4403,7 @@ function myGold(l,a){if(a<=0)return;G.roundGold[l]=(G.roundGold[l]||0)+a;G.round
 function boomFx(e){const W=WEAPONS[e.w]||{r:e.r};const r=e.r;
   if(e.w==='drillt'){drillDust(e.x,e.y);return}
   if(e.w==='ultc'){carve(e.x,e.y,r);if(r>=40)addBoomSprite(e.x,e.y,r);return}
-  if(e.dirt){addDirt(e.x,e.y,r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-e.x,t.y-10-e.y)<r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
+  if(e.dirt){addDirt(e.x,e.y,r);if(e.w==='dirtX')bigDirtFx(e.x,e.y,r);for(const t of G.tanks)if(t.alive&&Math.hypot(t.x-e.x,t.y-10-e.y)<r)addText(t.x,t.y-46,'흙에 묻힘!','#ffe8b0',1.2,16);
     for(let i=0;i<Math.round(r*0.5);i++)G.parts.push({x:e.x,y:e.y,vx:rand(-r*2,r*2),vy:rand(-r*3.5,-40),life:0.9,max:0.9,size:rand(3,8),color:theme.d1,grav:500});G.shake=Math.min(14,r/8);sfx('boom');return}
   carve(e.x,e.y,r);addBoomSprite(e.x,e.y,r);G.shake=Math.max(G.shake||0,Math.min(e.w==='nuke'?30:18,r/3));boomSnd(e.w,r);
   if(e.w==='nuke'){addText(e.x,e.y-90,'💥','#fff',1.5,60);G.flash=0.9;G.shake=30;nukeFx(e.x,e.y,r);for(let i=0;i<70;i++){const a=rand(Math.PI*1.1,Math.PI*1.9),sp=rand(80,420);G.parts.push({x:e.x+rand(-40,40),y:e.y,vx:Math.cos(a)*sp*0.5,vy:Math.sin(a)*sp,life:rand(1,2),max:2,size:rand(14,30),color:i%2?'rgba(255,170,60,.55)':'rgba(90,80,80,.5)',grav:-40})}}
