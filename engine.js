@@ -9,7 +9,7 @@
 'use strict';
 const GRAV = 520, VMAX = 950, WINDMAX = 150;
 const WSTAT = {
-  basic: { dmg: 30, r: 30 }, zeus: { dmg: 0, r: 20, ult: 1 }, poseidon: { dmg: 0, r: 20, ult: 1 }, sun: { dmg: 0, r: 20, ult: 1 }, gasX: { dmg: 20, r: 40, gas: 1 }, fireX: { dmg: 30, r: 60, gas: 1 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
+  basic: { dmg: 30, r: 30 }, zeus: { dmg: 0, r: 20, ult: 1 }, poseidon: { dmg: 0, r: 20, ult: 1 }, earth: { dmg: 0, r: 20, ult: 1 }, sun: { dmg: 0, r: 20, ult: 1 }, gasX: { dmg: 20, r: 40, gas: 1 }, fireX: { dmg: 30, r: 60, gas: 1 }, drill: { dmg: 36, r: 32 }, shock: { dmg: 10, r: 22, shock: 190 }, drillt: { dmg: 0, r: 9 }, scatter: { dmg: 17, r: 22 }, mid: { dmg: 38, r: 42 }, multi: { dmg: 8, r: 16 }, gasS: { dmg: 0, r: 8, gas: 1 }, gasM: { dmg: 0, r: 9, gas: 1 }, gasL: { dmg: 0, r: 10, gas: 1 }, fire: { dmg: 12, r: 22, gas: 1 }, homing: { dmg: 22, r: 26 }, homing0: { dmg: 22, r: 26 }, big: { dmg: 48, r: 56 }, dig: { dmg: 8, r: 78 },
   mirv: { dmg: 20, r: 26 }, roller: { dmg: 34, r: 34 }, dirtS: { dmg: 0, r: 36, dirt: 1 }, dirt: { dmg: 0, r: 62, dirt: 1 },
   dirtL: { dmg: 0, r: 105, dirt: 1 }, triple: { dmg: 24, r: 34 }, leap: { dmg: 22, r: 30 }, napalm: { dmg: 9, r: 16 },
   air: { dmg: 20, r: 30 }, death: { dmg: 28, r: 44 }, nuke: { dmg: 90, r: 430 }, mirvc: { dmg: 20, r: 26 },
@@ -638,11 +638,16 @@ function makeSim(w, tanks, opts) {
   /* ⚡🌊☀️ 필살기 (index.html의 ultApplyS와 같은 규칙): 제우스 = 반지름 450 안 적 체력 절반, 포세이돈 = 모든 적 피해 35 + 밀어냄, 태양신 = 모든 적 체력 1/4만 (최소 25) */
   function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow; t.shield = false; t.rainbow = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; } }
   // 12/11: 제우스 40%+10, 포세이돈 25%+5, 태양신 30%+8 — 방어막은 % 부분만 반으로(쓰고 사라짐), 무지개 방어막은 못 막음
-  function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
+  function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
+  // 🟫 대지신의 분노 (index.html earthPlan·earthFill과 같은 규칙)
+  function earthPlan(L) { const R = Math.random, deps = []; for (const t of L) { const full = R() < 0.45, top = full ? t.y - 80 - R() * 36 : t.y - 30 - R() * 16; deps.push({ x: Math.round(t.x), hw: Math.round(75 + R() * 35), top: Math.round(top), H: Math.round(t.y + 12 - top) }); }
+    for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(16 + R() * 30), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
+  function earthFill(d) { for (let x = Math.max(0, d.x - d.hw); x <= Math.min(WW - 1, d.x + d.hw); x++) { const k = (x - d.x) / d.hw, y0 = Math.round(d.top + d.H * k * k); if (y0 < 0 || y0 >= WH || isSolid(x, y0)) continue; let y = y0; while (y < WH - 1 && !isSolid(x, y) && y - y0 < 200) y++; if (!isSolid(x, y)) continue; for (let yy = y0; yy < y; yy++) w.solid[yy * WW + x] = 1; } }
   function ultApply(p) { const k = p.w, own = p.owner;
     const L = tanks.filter(t => t.alive && t !== own && !(S.teamMode && t.team === own.team) && (k !== 'zeus' || Math.hypot(t.x - p.x, (t.y - 10) - p.y) < 450));
     if (k === 'zeus') { E({ e: 'bolt', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); for (const t of L) { E({ e: 'bolt', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 4, 16); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 4), r: 16, w: 'ultc' }); ultHurt(t, 'zeus', own); } if (!L.length) text(p.x, p.y - 60, '범위 안에 적이 없어요…', '#ffffff', 20); }
     else if (k === 'poseidon') { E({ e: 'wave', d: own.x < WW / 2 ? 1 : -1 }); for (const t of L) { ultHurt(t, 'poseidon', own); if (t.alive) { const d = t.x >= own.x ? 1 : -1; t.vx = d * 320; t.vy = -240; t.air = true; t.peak = t.y; t.y -= 2; t.chuteOpen = false; } } }
+    else if (k === 'earth') { const deps = earthPlan(L); for (const d of deps) earthFill(d); for (const t of L) { t.buried = true; t.vx = 0; t.vy = 0; } E({ e: 'earth', d: deps, bur: L.map(t => t.i) }); for (const t of L) ultHurt(t, 'earth', own); }
     else if (k === 'sun') { for (const t of L) { E({ e: 'sunray', x: Math.round(t.x), y: Math.round(t.y) }); carveW(w, t.x, t.y + 6, 40); E({ e: 'boom', x: Math.round(t.x), y: Math.round(t.y + 6), r: 40, w: 'ultc' }); ultHurt(t, 'sun', own); } } }
   function warpLand(p) {
     p.dead = true; const o = p.owner; if (!o.alive) return; let x = clamp(p.x, 20, WW - 20), y = Math.min(p.y, WH - 2), k = 0;
@@ -693,7 +698,8 @@ function makeSim(w, tanks, opts) {
     if (t.boat && boatSave(t)) return;
     if (S.env.water != null && t.y > S.env.water + 6) { text(t.x, S.env.water - 40, '풍덩! 물에 잠겼어요', '#bfe9ff', 22); killTank(t, 'fall'); return; }
     if (t.spider && spiderPhysics(t, dt)) return;
-    if (!t.spider) { let n = 0; while (isSolid(t.x, t.y - 2) && n < 120) { t.y--; n++; } t.rot = 0; }
+    if (t.buried && !isSolid(t.x, t.y - 8) && !isSolid(t.x - 8, t.y - 8) && !isSolid(t.x + 8, t.y - 8)) { t.buried = false; text(t.x, t.y - 60, '흙에서 빠져나왔어요!', '#ffe8b0', 16); }
+    if (!t.spider && !t.buried) { let n = 0; while (isSolid(t.x, t.y - 2) && n < 120) { t.y--; n++; } t.rot = 0; }
     const grounded = isSolid(t.x, t.y + 1) || isSolid(t.x - 9, t.y + 1) || isSolid(t.x + 9, t.y + 1);
     if (grounded && (t.vy || 0) >= 0) { t.air = false; t.vy = 0; t.vx = 0; t.chuteOpen = false; }
     else {
