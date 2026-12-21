@@ -1512,7 +1512,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 터뜨리면 200G + 동전 20개가 쏟아져요', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -1542,6 +1542,7 @@ function envStep(p, h, st, on) {
 // 폭발이 환경 요소에 닿았을 때 (풍선·퀴즈 상자·보스)
 function envBlast(st, x, y, r, dmg, owner, on) {
   if (!st || !owner || owner.env) return;
+  { const got = coinBlast(st, x, y, r); if (got.length) on('coin', { x, y }, owner, got); }
   for (const o of st.list) {
     if (o.gone) continue;
     if ((o.t === 'balloon' || o.t === 'qbox') && Math.hypot(o.x - x, o.y - y) < r + 26) { o.gone = true; on(o.t, o, owner); }
@@ -1549,7 +1550,7 @@ function envBlast(st, x, y, r, dmg, owner, on) {
   }
 }
 function envOnIce(st, t) { if (!st) return false; for (const o of st.list) if (o.t === 'ice' && !o.gone && t.x >= o.x1 && t.x <= o.x2) return true; return false; }
-function envView(st) { return st ? { list: st.list.filter(o => !o.gone).map(o => Object.assign({}, o)), water: st.water, gas: (st.gas || []).map(o => Object.assign({}, o)) } : null; }
+function envView(st) { return st ? { list: st.list.filter(o => !o.gone).map(o => Object.assign({}, o)), water: st.water, gas: (st.gas || []).map(o => Object.assign({}, o)), coins: (st.coins || []).map(c => ({ id: c.id, x: c.x, y: c.y, life: c.life })) } : null; }
 
 // ── 유도 미사일: 떨어지는 중에 적 탱크 반경 HOMING_R 안으로 들어오면 그 탱크를 향해 꺾여 날아감 (지형에 부딪히면 그 자리에서 터짐)
 const HOMING_R = 130;
@@ -1638,6 +1639,26 @@ function prankSpots(solid, WW, WH, n, rnd, sea, keep) {
 }
 /* 고른 자리에 탱크를 놓을 때의 탱크 좌표(x, 발 위치 y, 회전) */
 function prankPose(p) { return p.c === 1 ? { x: p.x, y: p.y + 21, rot: Math.PI } : p.c === 2 ? { x: p.x, y: p.y + 24, rot: 0 } : { x: p.x, y: p.y, rot: 0 }; }
+
+/* 🪙 황금 풍선 동전 (12/21): 풍선을 터뜨린 사람은 200G, 풍선 주변으로 10G 동전 20개가 터지듯 흩어져 땅에 떨어짐.
+   동전은 3차례 동안 남고, 탱크가 지나가거나(이동) 폭발이 닿으면(쏜 사람) 10G씩. 혼자 하기·서버 공용 */
+const COIN_G = 10, COIN_N = 20, COIN_LIFE = 3;
+function coinLand(isSolid, WH, sea, x, y) { const lim = Math.min(WH - 4, sea != null ? sea - 4 : WH - 4); let yy = Math.max(2, Math.round(y)); if (isSolid(x, yy)) { let k = 0; while (isSolid(x, yy) && k < 300) { yy--; k++; } return yy; } while (yy < lim && !isSolid(x, yy + 1)) yy++; return yy >= lim ? null : yy; }
+function coinBurst(st, o, isSolid, WW, WH, sea, R) {
+  st.coins = st.coins || []; const out = [];
+  for (let i = 0, tries = 0; i < COIN_N && tries < COIN_N * 6; tries++) {
+    const a = -Math.PI * (0.05 + 0.9 * R()), d = 60 + R() * 330, x = Math.round(Math.max(20, Math.min(WW - 20, o.x + Math.cos(a) * d * 1.3)));
+    const y = coinLand(isSolid, WH, sea, x, o.y + Math.sin(a) * d * 0.3); if (y == null) continue;
+    const c = { id: st.seq++, x, y: y - 7, life: COIN_LIFE, ox: Math.round(o.x), oy: Math.round(o.y) }; st.coins.push(c); out.push(c); i++;
+  }
+  return out;
+}
+/* 차례가 바뀔 때: 땅이 파였으면 다시 떨어뜨리고, 3차례 지나면 사라짐 */
+function coinTurn(st, isSolid, WH, sea) { if (!st || !st.coins || !st.coins.length) return 0; const n0 = st.coins.length;
+  st.coins = st.coins.filter(c => { c.life--; if (c.life <= 0) return false; const y = coinLand(isSolid, WH, sea, c.x, c.y + 7); if (y == null) return false; c.y = y - 7; delete c.ox; delete c.oy; return true; }); return n0 - st.coins.length; }
+/* 탱크가 닿은 동전 / 폭발이 닿은 동전을 줍기 → 주운 동전 목록 */
+function coinTouch(st, t) { if (!st || !st.coins || !st.coins.length || !t || !t.alive) return []; const got = []; st.coins = st.coins.filter(c => { if (Math.abs(c.x - t.x) < 24 && Math.abs(c.y - (t.y - 10)) < 26) { got.push(c.id); return false; } return true; }); return got; }
+function coinBlast(st, x, y, r) { if (!st || !st.coins || !st.coins.length) return []; const got = []; st.coins = st.coins.filter(c => { if (Math.hypot(c.x - x, c.y - y) < r + 12) { got.push(c.id); return false; } return true; }); return got; }
 /*EXTRA_MAPS_END*/
 function plank(c,x,y,w,h){c.fillStyle=MAT.plank;c.beginPath();c.roundRect(x,y,w,h,6);c.fill()}
 function genTerrain(th,kind,nTanks){if(kind==='flower')th=THEMES[5];else if(kind==='rainbow')th=THEMES[6];
@@ -1829,6 +1850,7 @@ function nextTurn(first){
   if(checkRoundEnd())return;
   if(!G.envDone){mshieldEnd(G.tanks);G.envDone=true;G.proj=[];G.delayed=[];
     if(!first)chargeTurn();gasTurn(G.env,envCtx(),G.twisters,surfTopS);{const ni=pickNextTurn();const hs=gasHits(G.env,G.tanks,ni,false);for(const h of hs){hurt(h.t,h.d,G.tanks[h.o.oi]);addText(h.t.x,h.t.y-46,gasLabel(h.o),h.o.fire?'#ffb347':'#b6ff6b',1.2,18)}if(hs.length&&checkRoundEnd())return}
+    if(G.env&&G.env.coins&&G.env.coins.length)coinTurn(G.env,isSolid,WH,seaLevel());
     if(envTurn(G.env,envCtx(),G.twisters.length)){G.state='envfly';G.flyT=0;G.envFirst=!!first;G.panHold=0;return}}
   G.envDone=false;G.envFirst=false;
   if(!first)chargeTurn();
@@ -2014,6 +2036,17 @@ function envCtx(){return{WW,WH,kind:mapKind,R:Math.random,wind:G.wind||0,isSolid
   text:(x,y,s,c,z)=>addText(x,y,s,c,2.6,z),fill:fillRectT,clear:clearRectT}}
 function splashFx(x,y){for(let i=0;i<20;i++)G.parts.push({x,y,vx:rand(-130,130),vy:rand(-300,-110),life:0.8,max:0.8,size:rand(3,7),color:'#bfe9ff',grav:600})}
 function popFx(x,y,c){for(let i=0;i<26;i++){const a=rand(0,7),sp=rand(60,260);G.parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.7,max:0.7,size:rand(3,7),color:c,grav:200})}}
+/* 🪙 황금 풍선 동전 화면 효과 (혼자 하기·온라인 공용) */
+function balloonPop(x,y,mine,nm){popFx(x,y,'#ffd43b');popFx(x,y,'#fff3bf');sfx('coin');G.shake=Math.max(G.shake||0,6);addText(x,y-40,`🎁 황금 풍선 펑! ${mine?'+200G':nm+' +200G'} · 🪙 동전이 쏟아져요!`,'#ffd43b',2.4,20)}
+function coinGot(t,ids,x,y){if(!G)return;if(G.env&&G.env.coins){const S2=new Set(ids);G.env.coins=G.env.coins.filter(c=>!S2.has(c.id))}const n=ids.length,mine=t===G.me;
+  for(let i=0;i<Math.min(8,n*2);i++)G.parts.push({x:x+rand(-14,14),y:y+rand(-8,8),vx:rand(-90,90),vy:rand(-200,-60),life:0.7,max:0.7,size:rand(3,6),color:'#ffd43b',grav:300});
+  if(G.online){addText(x,y-30,`🪙 +${10*n}G${mine?'':' '+t.name}`,'#ffe066',1.3,mine?18:14);return}
+  if(mine)addGold('황금 동전',10*n);else addText(x,y-30,`🪙 ${t.name} +${10*n}G`,'#ffe066',1.1,14)}
+function drawCoins(st){if(!st||!st.coins||!st.coins.length)return;const now=performance.now();for(const c of st.coins){let x=c.x,y=c.y;
+  if(c.t0&&c.ox!=null){const k=Math.min(1,(now-c.t0)/700);if(k<1){const e=k;x=c.ox+(c.x-c.ox)*e;y=c.oy+(c.y-c.oy)*e-Math.sin(e*Math.PI)*120}}
+  const sp=Math.abs(Math.cos(now/260+c.id)),blink=c.life<=1?0.55+0.45*Math.sin(now/90):1;ctx.save();ctx.globalAlpha=blink;ctx.translate(x,y);
+  ctx.fillStyle='#b8860b';ctx.beginPath();ctx.ellipse(0,1.5,9*sp+1,9,0,0,7);ctx.fill();ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.ellipse(0,0,8*sp+1,8,0,0,7);ctx.fill();ctx.strokeStyle='#7a5a00';ctx.lineWidth=1.5;ctx.stroke();
+  if(sp>0.45){ctx.fillStyle='#7a5a00';ctx.font='900 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('10',0,0.5)}ctx.restore()}}
 function envPrizeName(k){return k==='gold'?'+200G':WEAPONS[k]?WEAPONS[k].name:k}
 // 퀴즈 상자를 맞힌 사람(나)에게: 문제 1개 → 맞히면 강한 무기
 /* ❓ 퀴즈 상자: 맞히면 확정 1000G (12/21 선생님 결정 — 전에는 강한 무기 1개) */
@@ -2025,9 +2058,8 @@ function envFx(k,o,a,b){
   else if(k==='frost'){addText(a.x,a.y-30,'❄️ 얼음 포탄!','#bfefff',1.2,18);popFx(a.x,a.y,'#bfefff');sfx('frostin')}
   else if(k==='refl'){addText(o.x,o.y-40,'🪞 팅!','#bff6ff',1,18);popFx(o.x,o.y,'#bff6ff');sfx('ok')}
   else if(k==='crack'){addText(o.x,o.y-40,'🪞 수정이 깨졌어요!','#bff6ff',1.4,20);popFx(o.x,o.y,'#8fe9ff')}
-  else if(k==='balloon'){const t=a;popFx(o.x,o.y,'#ffd43b');sfx('coin');
-    if(t===G.me){if(o.prize==='gold')addGold('황금 풍선',200);else{D.ammo[o.prize]=(D.ammo[o.prize]||0)+1;saveNow()}}else if(t.ammo&&o.prize!=='gold')t.ammo[o.prize]=(t.ammo[o.prize]||0)+1;
-    addText(o.x,o.y-40,`🎁 ${t===G.me?'획득!':t.name+' 획득'} ${envPrizeName(o.prize)}`,'#ffd43b',2,20)}
+  else if(k==='balloon'){const t=a;balloonPop(o.x,o.y,t===G.me,t.name);if(t===G.me)addGold('황금 풍선',200);const cs=coinBurst(G.env,o,isSolid,WW,WH,seaLevel(),Math.random);cs.forEach(c=>c.t0=performance.now())}
+  else if(k==='coin'){coinGot(a,b,o.x,o.y)}
   else if(k==='qbox'){const t=a;popFx(o.x,o.y,'#c9a6ff');
     if(t===G.me){addText(o.x,o.y-40,'❓ 퀴즈 상자 열림! 문제를 맞혀요','#e5d4ff',2,20);envQuizPrize()}
     else{if(Math.random()<0.5&&t.ammo){const w=ENV_PRIZES[Math.floor(Math.random()*ENV_PRIZES.length)];t.ammo[w]=(t.ammo[w]||0)+1;addText(o.x,o.y-40,`❓ ${t.name} 정답! ${WEAPONS[w].name}`,'#e5d4ff',2,18)}else addText(o.x,o.y-40,`❓ ${t.name} 오답!`,'#e5d4ff',2,18)}}
@@ -2048,7 +2080,7 @@ function drawGas(st){if(!st||!st.gas||!st.gas.length)return;const now=performanc
       ctx.fillStyle=`rgba(${110+(i%3)*20},${200+(i%2)*30},60,${0.16*fade})`;ctx.beginPath();ctx.arc(x,y,o.r*0.55,0,7);ctx.fill()}
     ctx.strokeStyle=`rgba(182,255,107,${0.35*fade})`;ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.stroke();ctx.setLineDash([]);
     ctx.font='800 15px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';const lb=`☠ 독구름 ${o.life}차례${mine?' (내 것)':''}`;ctx.strokeText(lb,o.x,o.y-o.r*0.6);ctx.fillStyle='#d4ff9a';ctx.fillText(lb,o.x,o.y-o.r*0.6)}}
-function drawEnv(st){drawGas(st);if(!st||!st.list)return;const now=performance.now()/1000;
+function drawEnv(st){drawGas(st);drawCoins(st);if(!st||!st.list)return;const now=performance.now()/1000;
   for(const o of st.list){if(o.gone)continue;
     switch(o.t){
     case 'pillar':{const top=-400,h=o.base-top;const g=ctx.createLinearGradient(o.x-o.w,0,o.x+o.w,0);g.addColorStop(0,'rgba(255,80,20,0)');g.addColorStop(0.25,'rgba(255,110,30,.55)');g.addColorStop(0.5,'rgba(255,230,120,.75)');g.addColorStop(0.75,'rgba(255,110,30,.55)');g.addColorStop(1,'rgba(255,80,20,0)');
@@ -2081,7 +2113,7 @@ function drawEnv(st){drawGas(st);if(!st||!st.list)return;const now=performance.n
       envLabel((o.x1+o.x2)/2,surfTop((o.x1+o.x2)/2)-60,`🧊 빙판 (${o.life})`,'#cff4ff');break}
     case 'balloon':{const by=o.y+Math.sin(now*2+o.id)*6;ctx.strokeStyle='rgba(80,60,20,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(o.x,by+22);ctx.quadraticCurveTo(o.x+8,by+40,o.x,by+56);ctx.stroke();
       const g=ctx.createRadialGradient(o.x-6,by-8,3,o.x,by,24);g.addColorStop(0,'#fff6c2');g.addColorStop(1,'#e8a800');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(o.x,by,19,23,0,0,7);ctx.fill();ctx.strokeStyle='#a87400';ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle='#a87400';ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.fillText(o.prize==='gold'?'G':'★',o.x,by+5);envLabel(o.x,by-32,`🎁 ${envPrizeName(o.prize)} (${o.life})`,'#ffe08a');break}
+      ctx.fillStyle='#a87400';ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.fillText(o.prize==='gold'?'G':'★',o.x,by+5);envLabel(o.x,by-32,`🎁 200G + 🪙동전 20개`,'#ffe08a');break}
     case 'qbox':{const by=o.y+Math.sin(now*2.4+o.id)*7;ctx.save();ctx.translate(o.x,by);ctx.rotate(Math.sin(now*1.5)*0.12);ctx.fillStyle='#8f5bff';ctx.fillRect(-17,-17,34,34);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(-17,-17,34,34);
       ctx.fillStyle='#ffe066';ctx.font='900 24px system-ui';ctx.textAlign='center';ctx.fillText('?',0,9);ctx.restore();envLabel(o.x,by-30,`❓ 퀴즈 상자 (${o.life})`,'#e5d4ff');break}
     case 'boss':{ctx.save();ctx.translate(o.x,o.y+Math.sin(now*1.6)*5);ctx.scale(o.dir,1);
@@ -2166,6 +2198,7 @@ function boatSave(t){const wy=seaLevel();if(!t.boat||wy==null||t.y<=wy+4)return 
   if(t.rope)releaseRope(t,true);t.y=top;t.vy=0;t.vx=0;t.air=false;t.chuteOpen=false;addText(t.x,top-60,'🛟 구명정! 흙 바닥이 생겼어요','#bfe9ff',1.8,20);if(G.online&&t===G.me&&window.onlineBoat)window.onlineBoat(t.x);try{splashFx(t.x,wy)}catch(e){}sfx&&sfx('boom');return true}
 function tankPhysics(t,dt){
   if(!t.alive)return;
+  if(G.env&&G.env.coins&&G.env.coins.length){const got=coinTouch(G.env,t);if(got.length)coinGot(t,got,t.x,t.y-20)}
   if(t.boat&&boatSave(t))return;
   if(G&&G.env&&G.env.water!=null&&t.y>G.env.water+6){addText(t.x,G.env.water-40,'풍덩! 물에 잠겼어요','#bfe9ff',1.6,22);splashFx(t.x,G.env.water);killTank(t);return}
   if(t.rope){ropePhysics(t,dt);return}
@@ -3822,7 +3855,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 터뜨리면 200G + 동전 20개가 쏟아져요', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -3852,6 +3885,7 @@ function envStep(p, h, st, on) {
 // 폭발이 환경 요소에 닿았을 때 (풍선·퀴즈 상자·보스)
 function envBlast(st, x, y, r, dmg, owner, on) {
   if (!st || !owner || owner.env) return;
+  { const got = coinBlast(st, x, y, r); if (got.length) on('coin', { x, y }, owner, got); }
   for (const o of st.list) {
     if (o.gone) continue;
     if ((o.t === 'balloon' || o.t === 'qbox') && Math.hypot(o.x - x, o.y - y) < r + 26) { o.gone = true; on(o.t, o, owner); }
@@ -3859,7 +3893,7 @@ function envBlast(st, x, y, r, dmg, owner, on) {
   }
 }
 function envOnIce(st, t) { if (!st) return false; for (const o of st.list) if (o.t === 'ice' && !o.gone && t.x >= o.x1 && t.x <= o.x2) return true; return false; }
-function envView(st) { return st ? { list: st.list.filter(o => !o.gone).map(o => Object.assign({}, o)), water: st.water, gas: (st.gas || []).map(o => Object.assign({}, o)) } : null; }
+function envView(st) { return st ? { list: st.list.filter(o => !o.gone).map(o => Object.assign({}, o)), water: st.water, gas: (st.gas || []).map(o => Object.assign({}, o)), coins: (st.coins || []).map(c => ({ id: c.id, x: c.x, y: c.y, life: c.life })) } : null; }
 
 // ── 유도 미사일: 떨어지는 중에 적 탱크 반경 HOMING_R 안으로 들어오면 그 탱크를 향해 꺾여 날아감 (지형에 부딪히면 그 자리에서 터짐)
 const HOMING_R = 130;
@@ -3948,6 +3982,26 @@ function prankSpots(solid, WW, WH, n, rnd, sea, keep) {
 }
 /* 고른 자리에 탱크를 놓을 때의 탱크 좌표(x, 발 위치 y, 회전) */
 function prankPose(p) { return p.c === 1 ? { x: p.x, y: p.y + 21, rot: Math.PI } : p.c === 2 ? { x: p.x, y: p.y + 24, rot: 0 } : { x: p.x, y: p.y, rot: 0 }; }
+
+/* 🪙 황금 풍선 동전 (12/21): 풍선을 터뜨린 사람은 200G, 풍선 주변으로 10G 동전 20개가 터지듯 흩어져 땅에 떨어짐.
+   동전은 3차례 동안 남고, 탱크가 지나가거나(이동) 폭발이 닿으면(쏜 사람) 10G씩. 혼자 하기·서버 공용 */
+const COIN_G = 10, COIN_N = 20, COIN_LIFE = 3;
+function coinLand(isSolid, WH, sea, x, y) { const lim = Math.min(WH - 4, sea != null ? sea - 4 : WH - 4); let yy = Math.max(2, Math.round(y)); if (isSolid(x, yy)) { let k = 0; while (isSolid(x, yy) && k < 300) { yy--; k++; } return yy; } while (yy < lim && !isSolid(x, yy + 1)) yy++; return yy >= lim ? null : yy; }
+function coinBurst(st, o, isSolid, WW, WH, sea, R) {
+  st.coins = st.coins || []; const out = [];
+  for (let i = 0, tries = 0; i < COIN_N && tries < COIN_N * 6; tries++) {
+    const a = -Math.PI * (0.05 + 0.9 * R()), d = 60 + R() * 330, x = Math.round(Math.max(20, Math.min(WW - 20, o.x + Math.cos(a) * d * 1.3)));
+    const y = coinLand(isSolid, WH, sea, x, o.y + Math.sin(a) * d * 0.3); if (y == null) continue;
+    const c = { id: st.seq++, x, y: y - 7, life: COIN_LIFE, ox: Math.round(o.x), oy: Math.round(o.y) }; st.coins.push(c); out.push(c); i++;
+  }
+  return out;
+}
+/* 차례가 바뀔 때: 땅이 파였으면 다시 떨어뜨리고, 3차례 지나면 사라짐 */
+function coinTurn(st, isSolid, WH, sea) { if (!st || !st.coins || !st.coins.length) return 0; const n0 = st.coins.length;
+  st.coins = st.coins.filter(c => { c.life--; if (c.life <= 0) return false; const y = coinLand(isSolid, WH, sea, c.x, c.y + 7); if (y == null) return false; c.y = y - 7; delete c.ox; delete c.oy; return true; }); return n0 - st.coins.length; }
+/* 탱크가 닿은 동전 / 폭발이 닿은 동전을 줍기 → 주운 동전 목록 */
+function coinTouch(st, t) { if (!st || !st.coins || !st.coins.length || !t || !t.alive) return []; const got = []; st.coins = st.coins.filter(c => { if (Math.abs(c.x - t.x) < 24 && Math.abs(c.y - (t.y - 10)) < 26) { got.push(c.id); return false; } return true; }); return got; }
+function coinBlast(st, x, y, r) { if (!st || !st.coins || !st.coins.length) return []; const got = []; st.coins = st.coins.filter(c => { if (Math.hypot(c.x - x, c.y - y) < r + 12) { got.push(c.id); return false; } return true; }); return got; }
 /*EXTRA_MAPS_END*/
 /* ---------- 맵 만들기 (재료: 1 흙, 2 돌, 3 나무 발판) ---------- */
 function genWorld(seed, kind, nTanks) {
@@ -4138,12 +4192,15 @@ function makeSim(w, tanks, opts) {
     else if (k === 'frost') text(a.x, a.y - 30, '❄️ 얼음 포탄!', '#bfefff', 18);
     else if (k === 'refl') { text(o.x, o.y - 40, '🪞 팅!', '#bff6ff', 18); E({ e: 'envset', id, hp: o.hp }); }
     else if (k === 'crack') { text(o.x, o.y - 40, '🪞 수정이 깨졌어요!', '#bff6ff', 20); E({ e: 'envgone', id }); }
-    else if (k === 'balloon') { const t = a; if (o.prize === 'gold') goldFor(t, '황금 풍선', 200); else if (t.isAI && t.ammo) t.ammo[o.prize] = (t.ammo[o.prize] || 0) + 1; E({ e: 'prize', i: t.i, item: o.prize, src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y) }); }
+    else if (k === 'balloon') { const t = a; goldFor(t, '황금 풍선', 200); const cs = coinBurst(S.env, o, isSolid, WW, WH, seaLevel(), R); E({ e: 'prize', i: t.i, item: 'coins', src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y), coins: cs.map(c => ({ id: c.id, x: c.x, y: c.y, life: c.life, ox: c.ox, oy: c.oy })) }); } // 🪙 터뜨린 사람 200G + 동전 20개
+    else if (k === 'coin') { const t = a, ids = b; goldFor(t, '황금 동전', COIN_G * ids.length); E({ e: 'coin', i: t.i, ids, x: Math.round(o.x), y: Math.round(o.y) }); }
     else if (k === 'qbox') { const t = a; let item = 'quiz'; if (t.isAI) { item = R() < 0.5 ? ENV_PRIZES[Math.floor(R() * ENV_PRIZES.length)] : 'none'; if (item !== 'none' && t.ammo) t.ammo[item] = (t.ammo[item] || 0) + 1; } E({ e: 'prize', i: t.i, item, src: 'qbox', id, x: Math.round(o.x), y: Math.round(o.y) }); }
     else if (k === 'bossHit') E({ e: 'envhp', id, hp: Math.max(0, o.hp), d: b, x: Math.round(o.x), y: Math.round(o.y) });
     else if (k === 'bossDown') { goldFor(a, '보스 격추', o.gold || 1500); E({ e: 'prize', i: a.i, item: 'boss', src: 'boss', g: o.gold || 1500, id, x: Math.round(o.x), y: Math.round(o.y) }); }
   }
   S.envView = () => envView(S.env);
+  /* 휴대폰이 보낸 이동으로 동전에 닿았는지 (서버 onPos) — 줍고 골드 기록만, 알림은 battle.js가 b_coin으로 */
+  S.coinTouchT = (i) => { const t = tanks[i]; const got = coinTouch(S.env, t); if (got.length && t && !t.isAI) { const g = S.gold[t.i] || (S.gold[t.i] = {}); g['황금 동전'] = (g['황금 동전'] || 0) + COIN_G * got.length; } return got; };
   // 자기 차례에 움직이다 독구름/불길에 들어감 → 한 번 피해 (이걸로는 죽지 않고 1은 남김)
   S.hazTouch = function (i) { const out = []; for (const h of gasHits(S.env, tanks, i, false)) { const t = h.t; const src = tanks[h.o.oi]; const ff = src && src !== t && S.teamMode && sameTeam(src, t); const d = Math.min(Math.round(h.d * (ff ? FF_MUL : 1)), t.hp - 1); if (d <= 0) continue; t.hp -= d; if (src && src !== t && !ff) { t.lastHit = src; src.dmgDealt = (src.dmgDealt || 0) + d; } out.push({ i, d, hp: t.hp, x: Math.round(t.x), y: Math.round(t.y), s: gasLabel(h.o), fire: h.o.fire ? 1 : 0, src: h.o.oi }); } return out; };
   S.resolveEnv = function (nextI) {
@@ -4155,6 +4212,7 @@ function makeSim(w, tanks, opts) {
       clear: (x1, y1, x2, y2) => { fillW(w, x1, y1, x2, y2, 0); E({ e: 'clear', x1, y1, x2, y2 }); } };
     gasTurn(S.env, C, S.twisters, surfTop);
     if (nextI !== undefined && nextI !== null && tanks[nextI]) for (const h of gasHits(S.env, tanks, nextI, false)) { hurt(h.t, h.d, tanks[h.o.oi]); text(h.t.x, h.t.y - 46, gasLabel(h.o), h.o.fire ? '#ffb347' : '#b6ff6b', 18); }
+    if (S.env.coins && S.env.coins.length) { coinTurn(S.env, isSolid, WH, seaLevel()); E({ e: 'coinset', coins: envView(S.env).coins }); } // 🪙 동전: 3차례 지나면 사라짐
     const fired = envTurn(S.env, C, S.twisters.length);
     const frames = [];
     const snap = () => frames.push([+S.t.toFixed(3), S.proj.filter(p => !p.dead).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.w, p.mode === 'roll' ? 1 : 0]), tanks.map(t => t.alive ? [Math.round(t.x), Math.round(t.y), +(t.rot || 0).toFixed(2), t.chuteOpen ? 1 : 0] : 0)]);
@@ -4269,6 +4327,7 @@ function makeSim(w, tanks, opts) {
   S.boatSave = boatSave;
   function tankPhysics(t, dt) {
     if (!t.alive) return;
+    if (S.env.coins && S.env.coins.length) { const got = coinTouch(S.env, t); if (got.length) { goldFor(t, '황금 동전', COIN_G * got.length); E({ e: 'coin', i: t.i, ids: got, x: Math.round(t.x), y: Math.round(t.y - 20) }); } }
     if (t.boat && boatSave(t)) return;
     if (S.env.water != null && t.y > S.env.water + 6) { text(t.x, S.env.water - 40, '풍덩! 물에 잠겼어요', '#bfe9ff', 22); killTank(t, 'fall'); return; }
     if (t.spider && spiderPhysics(t, dt)) return;
@@ -4825,8 +4884,10 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
     case 'gas':if(G.env){G.env.gas=G.env.gas||[];if(!G.env.gas.some(o=>o.id===e.g.id)){G.env.gas.push(e.g);superFx(e.g.q,e.px!=null?e.px:e.g.x,e.py!=null?e.py:e.g.y)}}break;
     case 'envgone':if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);break;
     case 'envhp':{const o=G.env&&G.env.list.find(o=>o.id===e.id);if(o)o.hp=e.hp;addText(e.x+rand(-20,20),e.y-30,'-'+e.d,'#ffb3b3',1,20);break}
+    case 'coin':{const t=G.tanks[e.i];if(t)coinGot(t,e.ids,e.x,e.y);break}
+    case 'coinset':if(G.env)G.env.coins=e.coins;break;
     case 'prize':{if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);const mine=e.i===BT.myI&&!G.me.isAI;const nm=t?t.name:'';
-      if(e.src==='balloon'){popFx(e.x,e.y,'#ffd43b');sfx('coin');if(mine&&e.item!=='gold'){D.ammo[e.item]=(D.ammo[e.item]||0)+1;saveNow()}addText(e.x,e.y-40,`🎁 ${mine?'획득!':nm+' 획득'} ${envPrizeName(e.item)}`,'#ffd43b',2,20)}
+      if(e.src==='balloon'){balloonPop(e.x,e.y,mine,nm);if(e.coins&&G.env){const t0=performance.now();G.env.coins=(G.env.coins||[]).concat(e.coins.map(c=>Object.assign({t0},c)))}}
       else if(e.src==='qbox'){popFx(e.x,e.y,'#c9a6ff');if(mine){addText(e.x,e.y-40,'❓ 퀴즈 상자 열림! 문제를 맞혀요','#e5d4ff',2,20);envQuizPrize()}else addText(e.x,e.y-40,e.item==='none'?`❓ ${nm} 오답!`:e.item==='quiz'?`❓ ${nm} 퀴즈 상자 열림!`:`❓ ${nm} 정답! ${envPrizeName(e.item)}`,'#e5d4ff',2,18)}
       else if(e.src==='boss'){G.shake=18;popFx(e.x,e.y,'#ffd43b');popFx(e.x,e.y,'#ff6b3d');sfx('bigboom');addText(e.x,e.y-40,`👑 보스 격추! ${mine?'+'+(e.g||1500)+'G':nm}`,'#ffe08a',2.4,28)}
       break}
@@ -4977,6 +5038,7 @@ window.__onBattle=function(m){switch(m.t){
   case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);if(typeof startIntro==='function')startIntro();break;
   case 'b_turn':onTurn(m);break;
   case 'b_env':onEnv(m);break;
+  case 'b_coin':if(G&&G.online){const t=G.tanks[m.i];if(t){coinGot(t,m.ids,m.x,m.y);if(m.i===BT.myI&&!G.me.isAI)myGold('황금 동전',m.g)}}break;
   case 'b_haz':if(G&&G.online)for(const h of m.hz){const t=G.tanks[h.i];if(!t)continue;t.hp=h.hp;addText(t.x,t.y-46,h.s,h.fire?'#ffb347':'#b6ff6b',1.2,18);if(typeof sfx==='function')sfx('no');updateHud()}break;
   case 'b_pos':if(G&&G.online){const t=G.tanks[m.i];if(t&&t!==G.me){t.tx=m.x;t.ty=m.y;t.angle=m.a;t.rot=m.r}}break;
   case 'b_aim':if(G&&G.online){const t=G.tanks[m.i];BT.aiAim={i:m.i,from:t.angle,to:m.a,pw:m.pw,t:0}}break;

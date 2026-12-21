@@ -457,8 +457,10 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
     case 'gas':if(G.env){G.env.gas=G.env.gas||[];if(!G.env.gas.some(o=>o.id===e.g.id)){G.env.gas.push(e.g);superFx(e.g.q,e.px!=null?e.px:e.g.x,e.py!=null?e.py:e.g.y)}}break;
     case 'envgone':if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);break;
     case 'envhp':{const o=G.env&&G.env.list.find(o=>o.id===e.id);if(o)o.hp=e.hp;addText(e.x+rand(-20,20),e.y-30,'-'+e.d,'#ffb3b3',1,20);break}
+    case 'coin':{const t=G.tanks[e.i];if(t)coinGot(t,e.ids,e.x,e.y);break}
+    case 'coinset':if(G.env)G.env.coins=e.coins;break;
     case 'prize':{if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);const mine=e.i===BT.myI&&!G.me.isAI;const nm=t?t.name:'';
-      if(e.src==='balloon'){popFx(e.x,e.y,'#ffd43b');sfx('coin');if(mine&&e.item!=='gold'){D.ammo[e.item]=(D.ammo[e.item]||0)+1;saveNow()}addText(e.x,e.y-40,`🎁 ${mine?'획득!':nm+' 획득'} ${envPrizeName(e.item)}`,'#ffd43b',2,20)}
+      if(e.src==='balloon'){balloonPop(e.x,e.y,mine,nm);if(e.coins&&G.env){const t0=performance.now();G.env.coins=(G.env.coins||[]).concat(e.coins.map(c=>Object.assign({t0},c)))}}
       else if(e.src==='qbox'){popFx(e.x,e.y,'#c9a6ff');if(mine){addText(e.x,e.y-40,'❓ 퀴즈 상자 열림! 문제를 맞혀요','#e5d4ff',2,20);envQuizPrize()}else addText(e.x,e.y-40,e.item==='none'?`❓ ${nm} 오답!`:e.item==='quiz'?`❓ ${nm} 퀴즈 상자 열림!`:`❓ ${nm} 정답! ${envPrizeName(e.item)}`,'#e5d4ff',2,18)}
       else if(e.src==='boss'){G.shake=18;popFx(e.x,e.y,'#ffd43b');popFx(e.x,e.y,'#ff6b3d');sfx('bigboom');addText(e.x,e.y-40,`👑 보스 격추! ${mine?'+'+(e.g||1500)+'G':nm}`,'#ffe08a',2.4,28)}
       break}
@@ -609,6 +611,7 @@ window.__onBattle=function(m){switch(m.t){
   case 'b_round':BT.inShop=false;BT.shopNames=[];if($('#shopRoundNote'))$('#shopRoundNote').style.display='none';onRound(m.info);if(typeof startIntro==='function')startIntro();break;
   case 'b_turn':onTurn(m);break;
   case 'b_env':onEnv(m);break;
+  case 'b_coin':if(G&&G.online){const t=G.tanks[m.i];if(t){coinGot(t,m.ids,m.x,m.y);if(m.i===BT.myI&&!G.me.isAI)myGold('황금 동전',m.g)}}break;
   case 'b_haz':if(G&&G.online)for(const h of m.hz){const t=G.tanks[h.i];if(!t)continue;t.hp=h.hp;addText(t.x,t.y-46,h.s,h.fire?'#ffb347':'#b6ff6b',1.2,18);if(typeof sfx==='function')sfx('no');updateHud()}break;
   case 'b_pos':if(G&&G.online){const t=G.tanks[m.i];if(t&&t!==G.me){t.tx=m.x;t.ty=m.y;t.angle=m.a;t.rot=m.r}}break;
   case 'b_aim':if(G&&G.online){const t=G.tanks[m.i];BT.aiAim={i:m.i,from:t.angle,to:m.a,pw:m.pw,t:0}}break;

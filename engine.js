@@ -329,7 +329,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 터뜨리면 200G + 동전 20개가 쏟아져요', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -359,6 +359,7 @@ function envStep(p, h, st, on) {
 // 폭발이 환경 요소에 닿았을 때 (풍선·퀴즈 상자·보스)
 function envBlast(st, x, y, r, dmg, owner, on) {
   if (!st || !owner || owner.env) return;
+  { const got = coinBlast(st, x, y, r); if (got.length) on('coin', { x, y }, owner, got); }
   for (const o of st.list) {
     if (o.gone) continue;
     if ((o.t === 'balloon' || o.t === 'qbox') && Math.hypot(o.x - x, o.y - y) < r + 26) { o.gone = true; on(o.t, o, owner); }
@@ -366,7 +367,7 @@ function envBlast(st, x, y, r, dmg, owner, on) {
   }
 }
 function envOnIce(st, t) { if (!st) return false; for (const o of st.list) if (o.t === 'ice' && !o.gone && t.x >= o.x1 && t.x <= o.x2) return true; return false; }
-function envView(st) { return st ? { list: st.list.filter(o => !o.gone).map(o => Object.assign({}, o)), water: st.water, gas: (st.gas || []).map(o => Object.assign({}, o)) } : null; }
+function envView(st) { return st ? { list: st.list.filter(o => !o.gone).map(o => Object.assign({}, o)), water: st.water, gas: (st.gas || []).map(o => Object.assign({}, o)), coins: (st.coins || []).map(c => ({ id: c.id, x: c.x, y: c.y, life: c.life })) } : null; }
 
 // ── 유도 미사일: 떨어지는 중에 적 탱크 반경 HOMING_R 안으로 들어오면 그 탱크를 향해 꺾여 날아감 (지형에 부딪히면 그 자리에서 터짐)
 const HOMING_R = 130;
@@ -455,6 +456,26 @@ function prankSpots(solid, WW, WH, n, rnd, sea, keep) {
 }
 /* 고른 자리에 탱크를 놓을 때의 탱크 좌표(x, 발 위치 y, 회전) */
 function prankPose(p) { return p.c === 1 ? { x: p.x, y: p.y + 21, rot: Math.PI } : p.c === 2 ? { x: p.x, y: p.y + 24, rot: 0 } : { x: p.x, y: p.y, rot: 0 }; }
+
+/* 🪙 황금 풍선 동전 (12/21): 풍선을 터뜨린 사람은 200G, 풍선 주변으로 10G 동전 20개가 터지듯 흩어져 땅에 떨어짐.
+   동전은 3차례 동안 남고, 탱크가 지나가거나(이동) 폭발이 닿으면(쏜 사람) 10G씩. 혼자 하기·서버 공용 */
+const COIN_G = 10, COIN_N = 20, COIN_LIFE = 3;
+function coinLand(isSolid, WH, sea, x, y) { const lim = Math.min(WH - 4, sea != null ? sea - 4 : WH - 4); let yy = Math.max(2, Math.round(y)); if (isSolid(x, yy)) { let k = 0; while (isSolid(x, yy) && k < 300) { yy--; k++; } return yy; } while (yy < lim && !isSolid(x, yy + 1)) yy++; return yy >= lim ? null : yy; }
+function coinBurst(st, o, isSolid, WW, WH, sea, R) {
+  st.coins = st.coins || []; const out = [];
+  for (let i = 0, tries = 0; i < COIN_N && tries < COIN_N * 6; tries++) {
+    const a = -Math.PI * (0.05 + 0.9 * R()), d = 60 + R() * 330, x = Math.round(Math.max(20, Math.min(WW - 20, o.x + Math.cos(a) * d * 1.3)));
+    const y = coinLand(isSolid, WH, sea, x, o.y + Math.sin(a) * d * 0.3); if (y == null) continue;
+    const c = { id: st.seq++, x, y: y - 7, life: COIN_LIFE, ox: Math.round(o.x), oy: Math.round(o.y) }; st.coins.push(c); out.push(c); i++;
+  }
+  return out;
+}
+/* 차례가 바뀔 때: 땅이 파였으면 다시 떨어뜨리고, 3차례 지나면 사라짐 */
+function coinTurn(st, isSolid, WH, sea) { if (!st || !st.coins || !st.coins.length) return 0; const n0 = st.coins.length;
+  st.coins = st.coins.filter(c => { c.life--; if (c.life <= 0) return false; const y = coinLand(isSolid, WH, sea, c.x, c.y + 7); if (y == null) return false; c.y = y - 7; delete c.ox; delete c.oy; return true; }); return n0 - st.coins.length; }
+/* 탱크가 닿은 동전 / 폭발이 닿은 동전을 줍기 → 주운 동전 목록 */
+function coinTouch(st, t) { if (!st || !st.coins || !st.coins.length || !t || !t.alive) return []; const got = []; st.coins = st.coins.filter(c => { if (Math.abs(c.x - t.x) < 24 && Math.abs(c.y - (t.y - 10)) < 26) { got.push(c.id); return false; } return true; }); return got; }
+function coinBlast(st, x, y, r) { if (!st || !st.coins || !st.coins.length) return []; const got = []; st.coins = st.coins.filter(c => { if (Math.hypot(c.x - x, c.y - y) < r + 12) { got.push(c.id); return false; } return true; }); return got; }
 /*EXTRA_MAPS_END*/
 /* ---------- 맵 만들기 (재료: 1 흙, 2 돌, 3 나무 발판) ---------- */
 function genWorld(seed, kind, nTanks) {
@@ -645,12 +666,15 @@ function makeSim(w, tanks, opts) {
     else if (k === 'frost') text(a.x, a.y - 30, '❄️ 얼음 포탄!', '#bfefff', 18);
     else if (k === 'refl') { text(o.x, o.y - 40, '🪞 팅!', '#bff6ff', 18); E({ e: 'envset', id, hp: o.hp }); }
     else if (k === 'crack') { text(o.x, o.y - 40, '🪞 수정이 깨졌어요!', '#bff6ff', 20); E({ e: 'envgone', id }); }
-    else if (k === 'balloon') { const t = a; if (o.prize === 'gold') goldFor(t, '황금 풍선', 200); else if (t.isAI && t.ammo) t.ammo[o.prize] = (t.ammo[o.prize] || 0) + 1; E({ e: 'prize', i: t.i, item: o.prize, src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y) }); }
+    else if (k === 'balloon') { const t = a; goldFor(t, '황금 풍선', 200); const cs = coinBurst(S.env, o, isSolid, WW, WH, seaLevel(), R); E({ e: 'prize', i: t.i, item: 'coins', src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y), coins: cs.map(c => ({ id: c.id, x: c.x, y: c.y, life: c.life, ox: c.ox, oy: c.oy })) }); } // 🪙 터뜨린 사람 200G + 동전 20개
+    else if (k === 'coin') { const t = a, ids = b; goldFor(t, '황금 동전', COIN_G * ids.length); E({ e: 'coin', i: t.i, ids, x: Math.round(o.x), y: Math.round(o.y) }); }
     else if (k === 'qbox') { const t = a; let item = 'quiz'; if (t.isAI) { item = R() < 0.5 ? ENV_PRIZES[Math.floor(R() * ENV_PRIZES.length)] : 'none'; if (item !== 'none' && t.ammo) t.ammo[item] = (t.ammo[item] || 0) + 1; } E({ e: 'prize', i: t.i, item, src: 'qbox', id, x: Math.round(o.x), y: Math.round(o.y) }); }
     else if (k === 'bossHit') E({ e: 'envhp', id, hp: Math.max(0, o.hp), d: b, x: Math.round(o.x), y: Math.round(o.y) });
     else if (k === 'bossDown') { goldFor(a, '보스 격추', o.gold || 1500); E({ e: 'prize', i: a.i, item: 'boss', src: 'boss', g: o.gold || 1500, id, x: Math.round(o.x), y: Math.round(o.y) }); }
   }
   S.envView = () => envView(S.env);
+  /* 휴대폰이 보낸 이동으로 동전에 닿았는지 (서버 onPos) — 줍고 골드 기록만, 알림은 battle.js가 b_coin으로 */
+  S.coinTouchT = (i) => { const t = tanks[i]; const got = coinTouch(S.env, t); if (got.length && t && !t.isAI) { const g = S.gold[t.i] || (S.gold[t.i] = {}); g['황금 동전'] = (g['황금 동전'] || 0) + COIN_G * got.length; } return got; };
   // 자기 차례에 움직이다 독구름/불길에 들어감 → 한 번 피해 (이걸로는 죽지 않고 1은 남김)
   S.hazTouch = function (i) { const out = []; for (const h of gasHits(S.env, tanks, i, false)) { const t = h.t; const src = tanks[h.o.oi]; const ff = src && src !== t && S.teamMode && sameTeam(src, t); const d = Math.min(Math.round(h.d * (ff ? FF_MUL : 1)), t.hp - 1); if (d <= 0) continue; t.hp -= d; if (src && src !== t && !ff) { t.lastHit = src; src.dmgDealt = (src.dmgDealt || 0) + d; } out.push({ i, d, hp: t.hp, x: Math.round(t.x), y: Math.round(t.y), s: gasLabel(h.o), fire: h.o.fire ? 1 : 0, src: h.o.oi }); } return out; };
   S.resolveEnv = function (nextI) {
@@ -662,6 +686,7 @@ function makeSim(w, tanks, opts) {
       clear: (x1, y1, x2, y2) => { fillW(w, x1, y1, x2, y2, 0); E({ e: 'clear', x1, y1, x2, y2 }); } };
     gasTurn(S.env, C, S.twisters, surfTop);
     if (nextI !== undefined && nextI !== null && tanks[nextI]) for (const h of gasHits(S.env, tanks, nextI, false)) { hurt(h.t, h.d, tanks[h.o.oi]); text(h.t.x, h.t.y - 46, gasLabel(h.o), h.o.fire ? '#ffb347' : '#b6ff6b', 18); }
+    if (S.env.coins && S.env.coins.length) { coinTurn(S.env, isSolid, WH, seaLevel()); E({ e: 'coinset', coins: envView(S.env).coins }); } // 🪙 동전: 3차례 지나면 사라짐
     const fired = envTurn(S.env, C, S.twisters.length);
     const frames = [];
     const snap = () => frames.push([+S.t.toFixed(3), S.proj.filter(p => !p.dead).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.w, p.mode === 'roll' ? 1 : 0]), tanks.map(t => t.alive ? [Math.round(t.x), Math.round(t.y), +(t.rot || 0).toFixed(2), t.chuteOpen ? 1 : 0] : 0)]);
@@ -776,6 +801,7 @@ function makeSim(w, tanks, opts) {
   S.boatSave = boatSave;
   function tankPhysics(t, dt) {
     if (!t.alive) return;
+    if (S.env.coins && S.env.coins.length) { const got = coinTouch(S.env, t); if (got.length) { goldFor(t, '황금 동전', COIN_G * got.length); E({ e: 'coin', i: t.i, ids: got, x: Math.round(t.x), y: Math.round(t.y - 20) }); } }
     if (t.boat && boatSave(t)) return;
     if (S.env.water != null && t.y > S.env.water + 6) { text(t.x, S.env.water - 40, '풍덩! 물에 잠겼어요', '#bfe9ff', 22); killTank(t, 'fall'); return; }
     if (t.spider && spiderPhysics(t, dt)) return;

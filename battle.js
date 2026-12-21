@@ -144,6 +144,7 @@ class Battle {
     t.x = clamp(+m.x || t.x, 12, this.world.WW - 12); t.y = clamp(+m.y || t.y, 0, this.world.WH + 40); t.angle = +m.a || t.angle; t.rot = +m.r || 0;
     this.bc({ t: 'b_pos', i: t.i, x: Math.round(t.x), y: Math.round(t.y), a: +t.angle.toFixed(3), r: +(t.rot || 0).toFixed(2), sp: m.sp ? 1 : 0 });
     const hz = this.sim.hazTouch ? this.sim.hazTouch(t.i) : []; if (hz.length) this.bc({ t: 'b_haz', hz });
+    const cg = this.sim.coinTouchT ? this.sim.coinTouchT(t.i) : []; if (cg.length) this.bc({ t: 'b_coin', i: t.i, ids: cg, g: 10 * cg.length, x: Math.round(t.x), y: Math.round(t.y - 20) }); // 🪙 이동하다 동전 줍기
     const ev = this.sim.touchCrates(t); if (ev) { for (const e of ev) if (e.e === 'gold') this.addGold({ [e.i]: { [e.l]: e.a } }); this.bc({ t: 'b_ev', ev }); }
   }
   onItem(uid, m) {
