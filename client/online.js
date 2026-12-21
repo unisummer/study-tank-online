@@ -10,7 +10,7 @@ const ON={token:null,name:null,ws:null,channel:'public',className:'',rooms:[],on
 window.ONLINE=ON;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAPNAME={random:'랜덤',hills:'언덕 평원',sky:'층층 하늘섬',canyon:'절벽 계곡',towers:'탑과 다리',scorched:'스코치드 협곡',donuts:'도넛 섬',sphinx:'스핑크스 계단',logbridge:'외나무다리',island:'구름 섬',grave:'비석 언덕',wisland:'웜즈 섬',wcave:'웜즈 동굴',cheese:'치즈 섬',wland:'웜즈 대지',flower:'꽃밭',rainbow:'무지개 다리'};
-const DATANAME={phon:'음운의 변동',add1:'덧셈 (한 자리)',add2:'덧셈 (두 자리)',sub1:'뺄셈',gugu:'구구단',div1:'나눗셈',pos:'품사',roma:'로마자 표기법',free:'자유 문제',eng:'고1 영단어'};
+const DATANAME={phon:'음운의 변동',add1:'덧셈 (한 자리)',add2:'덧셈 (두 자리)',sub1:'뺄셈',gugu:'구구단',div1:'나눗셈',emath:'초등 복합 수학',pos:'품사',roma:'로마자 표기법',free:'자유 문제',eng:'고1 영단어'};
 const QUICK=['안녕!','잘했어!','한 판 더!','문제 풀고 올게','준비됐어?','좋은 게임!'];
 
 /* ---------- 화면 ---------- */
@@ -460,7 +460,7 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
     case 'prize':{if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);const mine=e.i===BT.myI&&!G.me.isAI;const nm=t?t.name:'';
       if(e.src==='balloon'){popFx(e.x,e.y,'#ffd43b');sfx('coin');if(mine&&e.item!=='gold'){D.ammo[e.item]=(D.ammo[e.item]||0)+1;saveNow()}addText(e.x,e.y-40,`🎁 ${mine?'획득!':nm+' 획득'} ${envPrizeName(e.item)}`,'#ffd43b',2,20)}
       else if(e.src==='qbox'){popFx(e.x,e.y,'#c9a6ff');if(mine){addText(e.x,e.y-40,'❓ 퀴즈 상자 열림! 문제를 맞혀요','#e5d4ff',2,20);envQuizPrize()}else addText(e.x,e.y-40,e.item==='none'?`❓ ${nm} 오답!`:e.item==='quiz'?`❓ ${nm} 퀴즈 상자 열림!`:`❓ ${nm} 정답! ${envPrizeName(e.item)}`,'#e5d4ff',2,18)}
-      else if(e.src==='boss'){G.shake=18;popFx(e.x,e.y,'#ffd43b');popFx(e.x,e.y,'#ff6b3d');sfx('bigboom');addText(e.x,e.y-40,`👑 보스 격추! ${mine?'+500G':nm}`,'#ffe08a',2.4,28)}
+      else if(e.src==='boss'){G.shake=18;popFx(e.x,e.y,'#ffd43b');popFx(e.x,e.y,'#ff6b3d');sfx('bigboom');addText(e.x,e.y-40,`👑 보스 격추! ${mine?'+'+(e.g||1500)+'G':nm}`,'#ffe08a',2.4,28)}
       break}
   }}
 

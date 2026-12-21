@@ -678,6 +678,28 @@ function engQuestion(onlyWrong){let pool=onlyWrong?VW.filter(v=>vConfused(v.w)):
   return{id:null,q:e2k?`‘${v.w}’의 뜻으로 알맞은 것은?`:`‘${v.k}’의 뜻을 가진 영어 단어는?`,c:opts.map(o=>e2k?o.k:o.w),a:opts.indexOf(v),lv:v.lv,
     e:`${v.w} — ${v.k}  (SET ${v.sets.join('·')} · ${VLV[v.lv]})`,src:'고1 영단어',vw:v.w}}
 function numChoices(ans,spread){const s=new Set([ans]);let n=0;while(s.size<4&&n<60){n++;const v=ans+Math.round(rand(-spread,spread));if(v>=0&&v!==ans)s.add(v)}let k=1;while(s.size<4)s.add(ans+spread+k++);const arr=shuffle([...s]);return{c:arr.map(String),a:arr.indexOf(ans)}}
+/* 🧮 초등 복합 수학 (12/21): 구구단 · 두 자리 덧셈·뺄셈(받아올림·받아내림) · 세 자리 덧셈·뺄셈 · 두·세 자리 × 한 자리 · 쉬운 나눗셈 · 큰 수 ÷ 한 자리(세·네 자리, 나누어떨어짐) · □ 채우기를 골고루 섞음
+   보기는 헷갈리기 쉬운 답(받아올림 잊음 ±10·±100, ±1, 자리 바꿈)으로 만듦 */
+const RI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function mathChoices(ans){const s=new Set([ans]);const cand=shuffle([ans+1,ans-1,ans+10,ans-10,ans+2,ans-2,...(ans>=100?[ans+100,ans-100]:[]),...(ans>=1000?[ans+1000,ans-1000]:[])]);
+  const rev=+String(ans).split('').reverse().join('');if(ans>=10&&rev!==ans&&String(ans).length===String(rev).length)cand.unshift(rev);
+  for(const v of cand){if(s.size>=4)break;if(v>=0&&v!==ans)s.add(v)}let k=3;while(s.size<4)s.add(ans+k++);const arr=shuffle([...s]);return{c:arr.map(String),a:arr.indexOf(ans)}}
+const EMATH=[
+ [1.2,()=>{const g=RI(2,9),b=RI(1,9);return[`${g} × ${b} = ?`,g*b,g>=6?2:1,`${g}단: ${g} × ${b} = ${g*b}`,'구구단']}],
+ [0.5,()=>{const g=RI(2,9),b=RI(2,9);return[`${g} × □ = ${g*b} 에서 □는?`,b,2,`${g} × ${b} = ${g*b} 이니까 □ = ${b}`,'구구단 □']}],
+ [1,()=>{const a=RI(15,89),b=RI(11,99-a);return[`${a} + ${b} = ?`,a+b,a%10+b%10>=10?2:1,`${a} + ${b} = ${a+b}. 일의 자리끼리 더하고${a%10+b%10>=10?', 10이 넘으면 십의 자리로 1을 올려요':''}.`,'두 자리 덧셈']}],
+ [1,()=>{const a=RI(30,99),b=RI(11,a-5);return[`${a} − ${b} = ?`,a-b,a%10<b%10?2:1,`${a} − ${b} = ${a-b}. ${a%10<b%10?'일의 자리를 뺄 수 없으면 십의 자리에서 10을 빌려 와요.':'일의 자리끼리, 십의 자리끼리 빼요.'}`,'두 자리 뺄셈']}],
+ [0.7,()=>{const a=RI(120,780),b=RI(105,999-a);return[`${a} + ${b} = ?`,a+b,3,`${a} + ${b} = ${a+b}. 일 → 십 → 백의 자리 순서로 더해요.`,'세 자리 덧셈']}],
+ [0.7,()=>{const a=RI(300,999),b=RI(105,a-50);return[`${a} − ${b} = ?`,a-b,3,`${a} − ${b} = ${a-b}. 모자라면 윗자리에서 10을 빌려 와요.`,'세 자리 뺄셈']}],
+ [1,()=>{const a=RI(11,49),b=RI(2,9);return[`${a} × ${b} = ?`,a*b,a*b>=100?3:2,`${a} × ${b} = ${Math.floor(a/10)*10} × ${b} + ${a%10} × ${b} = ${Math.floor(a/10)*10*b} + ${a%10*b} = ${a*b}`,'두 자리 × 한 자리']}],
+ [0.6,()=>{const a=RI(102,399),b=RI(2,6);return[`${a} × ${b} = ?`,a*b,3,`${a} × ${b} = ${a*b}. 일·십·백의 자리를 각각 곱해서 더해요.`,'세 자리 × 한 자리']}],
+ [1,()=>{const b=RI(2,9),q=RI(1,9),a=b*q;return[`${a} ÷ ${b} = ?`,q,b>=6?2:1,`${a} ÷ ${b} = ${q} (${b} × ${q} = ${a})`,'쉬운 나눗셈']}],
+ [0.8,()=>{const b=RI(2,9),q=RI(11,99),a=b*q;return[`${a} ÷ ${b} = ?`,q,2,`${a} ÷ ${b} = ${q} (${b} × ${q} = ${a}). 앞자리부터 차례로 나눠요.`,'두·세 자리 ÷ 한 자리']}],
+ [0.7,()=>{const b=RI(2,9),q=RI(101,999),a=b*q;return[`${a} ÷ ${b} = ?`,q,3,`${a} ÷ ${b} = ${q} (${b} × ${q} = ${a}). 큰 자리부터 몫을 하나씩 구해요.`,'세·네 자리 ÷ 한 자리']}],
+ [0.4,()=>{const b=RI(2,9),q=RI(1001,1999),a=b*q;return[`${a} ÷ ${b} = ?`,q,3,`${a} ÷ ${b} = ${q} (${b} × ${q} = ${a}).`,'네·다섯 자리 ÷ 한 자리']}],
+ [0.5,()=>{const a=RI(20,80),b=RI(11,99-a);return[`□ + ${b} = ${a+b} 에서 □는?`,a,2,`${a+b} − ${b} = ${a} 이니까 □ = ${a}. 덧셈은 뺄셈으로 거꾸로 풀어요.`,'□ 채우기']}],
+];
+function emathNext(){const tot=EMATH.reduce((s,e)=>s+e[0],0);let r=Math.random()*tot,f=EMATH[0][1];for(const [w,g] of EMATH){if((r-=w)<0){f=g;break}}const [q,ans,lv,e,src]=f();const c=mathChoices(ans);return{id:null,q,c:c.c,a:c.a,lv,e,src}}
 const DATASETS={
  phon:{name:'음운의 변동',who:'고등 국어 수업',lock:1500,teacherCount:()=>PHON.length,next(){return pickFixed('phon',PHON)}},
  pos:{name:'품사 (9품사)',who:'고등 국어 문법 · 밑줄 친 단어',lock:1500,teacherCount:()=>POS.length,next(){return pickFixed('pos',POS)}},
@@ -687,13 +709,14 @@ const DATASETS={
  sub1:{name:'뺄셈 (20까지)',who:'초등 1학년',lock:600,next(){const a=2+Math.floor(Math.random()*18),b=1+Math.floor(Math.random()*(a-1));const r=numChoices(a-b,3);return{id:null,q:`${a} − ${b} = ?`,c:r.c,a:r.a,lv:1,e:`${a}에서 ${b}를 빼면 ${a-b}예요.`,src:'뺄셈'}}},
  gugu:{name:'구구단',who:'초등 2학년',lock:600,next(){const g=D.set.gugu==='all'?2+Math.floor(Math.random()*8):+D.set.gugu;const b=1+Math.floor(Math.random()*9);const r=numChoices(g*b,Math.max(4,g));return{id:null,q:`${g} × ${b} = ?`,c:r.c,a:r.a,lv:g>=6?2:1,e:`${g}단: ${g} × ${b} = ${g*b}`,src:g+'단'}}},
  div1:{name:'나눗셈 (곱셈구구 안)',who:'초등 2학년 2학기',lock:700,next(){const b=2+Math.floor(Math.random()*8),q=1+Math.floor(Math.random()*9),a=b*q;const r=numChoices(q,3);const form=Math.random()<0.75;return{id:null,q:form?`${a} ÷ ${b} = ?`:`□ × ${b} = ${a} 에서 □는?`,c:r.c,a:r.a,lv:b>=6?2:1,e:`${a} ÷ ${b} = ${q} (${b} × ${q} = ${a} 이니까요). 나눗셈은 곱셈구구로 거꾸로 생각해요.`,src:'나눗셈'}}},
+ emath:{name:'초등 복합 수학',who:'초등 2~3학년 · 구구단·덧셈·뺄셈·곱셈·나눗셈 섞어서',lock:800,next:emathNext},
  free:{name:'자유 문제',who:'학생이 만든 문제만',lock:1500,teacherCount:()=>0,next(){return null}},
  eng:{name:'고1 영단어',who:'고등 1학년 · '+VW.length+'단어',lock:700,teacherCount:()=>Infinity,reward:{1:15,2:20,3:25},next(){return engQuestion(QZ&&QZ.onlyWrong)}}
 };
-['add1','add2','sub1','gugu','div1'].forEach(k=>DATASETS[k].teacherCount=()=>Infinity);
+['add1','add2','sub1','gugu','div1','emath'].forEach(k=>DATASETS[k].teacherCount=()=>Infinity);
 /* ---------- 문제 범위: 초등 · 중등 · 고등 (관리자가 보이는 학년을 정함) ---------- */
 const GRADES={elem:'🎒 초등',mid:'📗 중등',high:'🎓 고등'};
-Object.assign(DATASETS.add1,{grade:'elem'});Object.assign(DATASETS.add2,{grade:'elem'});Object.assign(DATASETS.sub1,{grade:'elem'});Object.assign(DATASETS.gugu,{grade:'elem'});Object.assign(DATASETS.div1,{grade:'elem'});
+Object.assign(DATASETS.add1,{grade:'elem'});Object.assign(DATASETS.add2,{grade:'elem'});Object.assign(DATASETS.sub1,{grade:'elem'});Object.assign(DATASETS.gugu,{grade:'elem'});Object.assign(DATASETS.div1,{grade:'elem'});DATASETS.emath.grade='elem';
 DATASETS.phon.grade='high';DATASETS.pos.grade='high';DATASETS.roma.grade='high';DATASETS.eng.grade='high';DATASETS.free.grade='all';
 // 보이는 학년: 혼자 하기는 이 기기의 관리자 설정, 온라인은 선생님 화면(반별) 설정
 let VIS_GRADES=(()=>{try{const v=JSON.parse(localStorage.getItem('gt_grades')||'null');if(Array.isArray(v)&&v.length)return v}catch(e){}return ['elem','mid','high']})();
@@ -1444,7 +1467,7 @@ function envMake(k, st, C) {
     case 'ice': { const len = rand(420, 720), x1 = Math.round(rand(60, WW - 60 - len)); return { t: k, id, x1, x2: Math.round(x1 + len), life: 6 }; }
     case 'balloon': { const a = envAir(C, 36, 150, WW - 150, 130, WH * 0.55); return a ? { t: k, id, x: a.x, y: a.y, vx: rand(-20, 20), life: 5, prize: R() < 0.6 ? 'gold' : ENV_PRIZES[Math.floor(R() * ENV_PRIZES.length)] } : null; }
     case 'qbox': { const a = envAir(C, 36, 150, WW - 150, 130, WH * 0.6); return a ? { t: k, id, x: a.x, y: a.y, life: 6 } : null; }
-    case 'boss': { const dir = R() < 0.5 ? -1 : 1; return { t: k, id, x: dir > 0 ? -120 : WW + 120, y: 120, dir, sp: Math.round(WW / 6), hp: 150, hpMax: 150, life: 99 }; }
+    case 'boss': { const dir = R() < 0.5 ? -1 : 1; return { t: k, id, x: dir > 0 ? -120 : WW + 120, y: 120, dir, sp: Math.round(WW / 6), hp: 150, hpMax: 150, life: 99, gold: 1500 + 100 * Math.floor(R() * 36) }; } /* 👑 격추 골드 1500~5000G (100G 단위, 나타날 때 정해짐) */
   }
   return null;
 }
@@ -1489,7 +1512,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k];
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -1993,8 +2016,9 @@ function splashFx(x,y){for(let i=0;i<20;i++)G.parts.push({x,y,vx:rand(-130,130),
 function popFx(x,y,c){for(let i=0;i<26;i++){const a=rand(0,7),sp=rand(60,260);G.parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.7,max:0.7,size:rand(3,7),color:c,grav:200})}}
 function envPrizeName(k){return k==='gold'?'+200G':WEAPONS[k]?WEAPONS[k].name:k}
 // 퀴즈 상자를 맞힌 사람(나)에게: 문제 1개 → 맞히면 강한 무기
-function envQuizPrize(){const k=ENV_PRIZES[Math.floor(Math.random()*ENV_PRIZES.length)];
-  setTimeout(()=>{if(QZ)return;openQuiz({title:'❓ 퀴즈 상자 — 맞히면 '+WEAPONS[k].name+'!',goal:1,earn:false,onClose:ok=>{if(ok){D.ammo[k]=(D.ammo[k]||0)+1;saveNow();toast('정답! '+WEAPONS[k].name+' 1개를 받았어요',2400);sfx('coin')}else toast('아쉬워요! 다음 상자를 노려요',2000);updateHud()}})},900)}
+/* ❓ 퀴즈 상자: 맞히면 확정 1000G (12/21 선생님 결정 — 전에는 강한 무기 1개) */
+const QBOX_GOLD=1000;
+function envQuizPrize(){setTimeout(()=>{if(QZ)return;openQuiz({title:'❓ 퀴즈 상자 — 맞히면 '+QBOX_GOLD+'G!',goal:1,earn:false,onClose:ok=>{if(ok){D.gold+=QBOX_GOLD;saveNow();try{coinFly(QBOX_GOLD)}catch(_){}toast('정답! '+QBOX_GOLD+'G를 받았어요',2400);sfx('coin')}else toast('아쉬워요! 다음 상자를 노려요',2000);updateHud()}})},900)}
 function envFx(k,o,a,b){
   if(k==='hole'){addText(a.x,a.y-30,'🌀 쑥!','#d9b3ff',1,18);popFx(a.x,a.y,'#b06bff')}
   else if(k==='pillar'){addText(a.x,a.y-30,'🔥 피해 2배!','#ffb347',1.2,18);popFx(a.x,a.y,'#ff8a2a')}
@@ -2008,7 +2032,7 @@ function envFx(k,o,a,b){
     if(t===G.me){addText(o.x,o.y-40,'❓ 퀴즈 상자 열림! 문제를 맞혀요','#e5d4ff',2,20);envQuizPrize()}
     else{if(Math.random()<0.5&&t.ammo){const w=ENV_PRIZES[Math.floor(Math.random()*ENV_PRIZES.length)];t.ammo[w]=(t.ammo[w]||0)+1;addText(o.x,o.y-40,`❓ ${t.name} 정답! ${WEAPONS[w].name}`,'#e5d4ff',2,18)}else addText(o.x,o.y-40,`❓ ${t.name} 오답!`,'#e5d4ff',2,18)}}
   else if(k==='bossHit')addText(o.x+rand(-20,20),o.y-30,'-'+b,'#ffb3b3',1,20);
-  else if(k==='bossDown'){const t=a;G.shake=18;popFx(o.x,o.y,'#ffd43b');popFx(o.x,o.y,'#ff6b3d');sfx('bigboom');addText(o.x,o.y-40,`👑 보스 격추! ${t===G.me?'+500G':t.name}`,'#ffe08a',2.4,28);if(t===G.me)addGold('보스 격추',500)}
+  else if(k==='bossDown'){const t=a;G.shake=18;popFx(o.x,o.y,'#ffd43b');popFx(o.x,o.y,'#ff6b3d');sfx('bigboom');const bg=o.gold||1500;addText(o.x,o.y-40,`👑 보스 격추! ${t===G.me?'+'+bg+'G':t.name}`,'#ffe08a',2.4,28);if(t===G.me)addGold('보스 격추',bg)}
 }
 // 빙판: 버튼을 떼도 조금 더 미끄러짐
 function iceIdle(t,dt){if(!t.iceV)return;if(t.air||!envOnIce(G.env,t)){t.iceV=0;return}
@@ -2066,7 +2090,7 @@ function drawEnv(st){drawGas(st);if(!st||!st.list)return;const now=performance.n
       ctx.fillStyle='#2d1f45';ctx.beginPath();ctx.moveTo(-78,0);ctx.lineTo(-100,-22);ctx.lineTo(-92,0);ctx.lineTo(-100,22);ctx.closePath();ctx.fill();
       ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.moveTo(10,-28);ctx.lineTo(16,-44);ctx.lineTo(24,-34);ctx.lineTo(32,-46);ctx.lineTo(38,-28);ctx.closePath();ctx.fill();ctx.restore();
       const w=120,r=Math.max(0,o.hp)/o.hpMax;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(o.x-w/2,o.y-62,w,9);ctx.fillStyle=r>0.5?'#ff9f43':'#ff5a5f';ctx.fillRect(o.x-w/2,o.y-62,w*r,9);
-      envLabel(o.x,o.y-70,`👑 보스 비행선 ${Math.max(0,o.hp)}/${o.hpMax} · 격추 500G`,'#ffe08a');break}
+      envLabel(o.x,o.y-70,`👑 보스 비행선 ${Math.max(0,o.hp)}/${o.hpMax} · 격추 ${o.gold||1500}G`,'#ffe08a');break}
     }}}
 const XMAS=(()=>{const m=new Date().getMonth();return m===11||m===0})();
 function deliverCrate(c){if(!G)return;c.hold=true;const dir=Math.random()<0.5?1:-1;const vw=cw/Math.max(0.3,sc());(G.flyers||(G.flyers=[])).push({x:c.x-dir*Math.max(900,vw*0.7),y:Math.max(70,Math.min(260,(c.ty||c.y||300)-520)),dir,c,dropped:false,t:0});
@@ -3753,7 +3777,7 @@ function envMake(k, st, C) {
     case 'ice': { const len = rand(420, 720), x1 = Math.round(rand(60, WW - 60 - len)); return { t: k, id, x1, x2: Math.round(x1 + len), life: 6 }; }
     case 'balloon': { const a = envAir(C, 36, 150, WW - 150, 130, WH * 0.55); return a ? { t: k, id, x: a.x, y: a.y, vx: rand(-20, 20), life: 5, prize: R() < 0.6 ? 'gold' : ENV_PRIZES[Math.floor(R() * ENV_PRIZES.length)] } : null; }
     case 'qbox': { const a = envAir(C, 36, 150, WW - 150, 130, WH * 0.6); return a ? { t: k, id, x: a.x, y: a.y, life: 6 } : null; }
-    case 'boss': { const dir = R() < 0.5 ? -1 : 1; return { t: k, id, x: dir > 0 ? -120 : WW + 120, y: 120, dir, sp: Math.round(WW / 6), hp: 150, hpMax: 150, life: 99 }; }
+    case 'boss': { const dir = R() < 0.5 ? -1 : 1; return { t: k, id, x: dir > 0 ? -120 : WW + 120, y: 120, dir, sp: Math.round(WW / 6), hp: 150, hpMax: 150, life: 99, gold: 1500 + 100 * Math.floor(R() * 36) }; } /* 👑 격추 골드 1500~5000G (100G 단위, 나타날 때 정해짐) */
   }
   return null;
 }
@@ -3798,7 +3822,7 @@ function envTurn(st, C, twCount) {
     if (o) {
       st.list.push(o); if (k === 'bridge') C.fill(o.x1, o.y, o.x2, o.y + o.th);
       if (k === 'tide' && st.water == null) st.water = WH - 8;
-      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 강한 무기', boss: '👑 보스 비행선! 격추하면 500G', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k];
+      const [ax, ay] = envAnchor(o); const msg = { cloud: '⚡ 번개 구름 등장! 3차례마다 번개', meteor: '☄️ 운석 경보! 다음 차례에 운석이 떨어져요', bridge: '🌈 무지개 다리! 2차례 뒤 사라져요', hole: '🌀 블랙홀 한 쌍! 들어간 포탄은 다른 구멍으로', gust: '💨 돌풍 띠! 이 높이를 지나는 포탄은 크게 밀려요', crystal: '🪞 반사 수정! 맞으면 포탄이 튕겨요 (3번)', tide: '🌊 밀물 시작! 물이 점점 차올라요', volcano: '🌋 화산 등장! 2차례마다 용암 분출', ice: '🧊 빙판! 미끄럽고 폭발에 잘 밀려요', balloon: '🎁 황금 풍선! 맞히면 큰 보상', qbox: '❓ 퀴즈 상자! 맞히고 문제를 풀면 1000G', boss: '👑 보스 비행선! 격추하면 ', pillar: '🔥 불기둥! 지나간 포탄은 피해 2배', frost: '❄️ 냉기 기둥! 지나간 포탄에 맞으면 꽁꽁 얼어요' }[k] + (k === 'boss' ? (o.gold || 1500) + 'G!' : '');
       C.text(ax || cx(WW / 2), Math.max(130, ay || 200), msg, '#ffffff', 22);
     }
   }
@@ -4117,7 +4141,7 @@ function makeSim(w, tanks, opts) {
     else if (k === 'balloon') { const t = a; if (o.prize === 'gold') goldFor(t, '황금 풍선', 200); else if (t.isAI && t.ammo) t.ammo[o.prize] = (t.ammo[o.prize] || 0) + 1; E({ e: 'prize', i: t.i, item: o.prize, src: 'balloon', id, x: Math.round(o.x), y: Math.round(o.y) }); }
     else if (k === 'qbox') { const t = a; let item = 'quiz'; if (t.isAI) { item = R() < 0.5 ? ENV_PRIZES[Math.floor(R() * ENV_PRIZES.length)] : 'none'; if (item !== 'none' && t.ammo) t.ammo[item] = (t.ammo[item] || 0) + 1; } E({ e: 'prize', i: t.i, item, src: 'qbox', id, x: Math.round(o.x), y: Math.round(o.y) }); }
     else if (k === 'bossHit') E({ e: 'envhp', id, hp: Math.max(0, o.hp), d: b, x: Math.round(o.x), y: Math.round(o.y) });
-    else if (k === 'bossDown') { goldFor(a, '보스 격추', 500); E({ e: 'prize', i: a.i, item: 'boss', src: 'boss', id, x: Math.round(o.x), y: Math.round(o.y) }); }
+    else if (k === 'bossDown') { goldFor(a, '보스 격추', o.gold || 1500); E({ e: 'prize', i: a.i, item: 'boss', src: 'boss', g: o.gold || 1500, id, x: Math.round(o.x), y: Math.round(o.y) }); }
   }
   S.envView = () => envView(S.env);
   // 자기 차례에 움직이다 독구름/불길에 들어감 → 한 번 피해 (이걸로는 죽지 않고 1은 남김)
@@ -4354,7 +4378,7 @@ const ON={token:null,name:null,ws:null,channel:'public',className:'',rooms:[],on
 window.ONLINE=ON;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAPNAME={random:'랜덤',hills:'언덕 평원',sky:'층층 하늘섬',canyon:'절벽 계곡',towers:'탑과 다리',scorched:'스코치드 협곡',donuts:'도넛 섬',sphinx:'스핑크스 계단',logbridge:'외나무다리',island:'구름 섬',grave:'비석 언덕',wisland:'웜즈 섬',wcave:'웜즈 동굴',cheese:'치즈 섬',wland:'웜즈 대지',flower:'꽃밭',rainbow:'무지개 다리'};
-const DATANAME={phon:'음운의 변동',add1:'덧셈 (한 자리)',add2:'덧셈 (두 자리)',sub1:'뺄셈',gugu:'구구단',div1:'나눗셈',pos:'품사',roma:'로마자 표기법',free:'자유 문제',eng:'고1 영단어'};
+const DATANAME={phon:'음운의 변동',add1:'덧셈 (한 자리)',add2:'덧셈 (두 자리)',sub1:'뺄셈',gugu:'구구단',div1:'나눗셈',emath:'초등 복합 수학',pos:'품사',roma:'로마자 표기법',free:'자유 문제',eng:'고1 영단어'};
 const QUICK=['안녕!','잘했어!','한 판 더!','문제 풀고 올게','준비됐어?','좋은 게임!'];
 
 /* ---------- 화면 ---------- */
@@ -4804,7 +4828,7 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
     case 'prize':{if(G.env)G.env.list=G.env.list.filter(o=>o.id!==e.id);const mine=e.i===BT.myI&&!G.me.isAI;const nm=t?t.name:'';
       if(e.src==='balloon'){popFx(e.x,e.y,'#ffd43b');sfx('coin');if(mine&&e.item!=='gold'){D.ammo[e.item]=(D.ammo[e.item]||0)+1;saveNow()}addText(e.x,e.y-40,`🎁 ${mine?'획득!':nm+' 획득'} ${envPrizeName(e.item)}`,'#ffd43b',2,20)}
       else if(e.src==='qbox'){popFx(e.x,e.y,'#c9a6ff');if(mine){addText(e.x,e.y-40,'❓ 퀴즈 상자 열림! 문제를 맞혀요','#e5d4ff',2,20);envQuizPrize()}else addText(e.x,e.y-40,e.item==='none'?`❓ ${nm} 오답!`:e.item==='quiz'?`❓ ${nm} 퀴즈 상자 열림!`:`❓ ${nm} 정답! ${envPrizeName(e.item)}`,'#e5d4ff',2,18)}
-      else if(e.src==='boss'){G.shake=18;popFx(e.x,e.y,'#ffd43b');popFx(e.x,e.y,'#ff6b3d');sfx('bigboom');addText(e.x,e.y-40,`👑 보스 격추! ${mine?'+500G':nm}`,'#ffe08a',2.4,28)}
+      else if(e.src==='boss'){G.shake=18;popFx(e.x,e.y,'#ffd43b');popFx(e.x,e.y,'#ff6b3d');sfx('bigboom');addText(e.x,e.y-40,`👑 보스 격추! ${mine?'+'+(e.g||1500)+'G':nm}`,'#ffe08a',2.4,28)}
       break}
   }}
 
