@@ -30,7 +30,7 @@ class Battle {
   bc(o) { this.io.bc(o); }
   loadout(uid) { return (this.room.loadouts && this.room.loadouts[uid]) || {}; }
 
-  tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), frozen: t.frozen ? 1 : 0, fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' , boat: !!t.boat, buried: !!t.buried }; }
+  tankView(t) { return { i: t.i, uid: t.uid, name: t.name, team: t.team, isAI: t.isAI, color: t.color, x: Math.round(t.x), y: Math.round(t.y), hp: t.hp, hpMax: t.hpMax, alive: t.alive, angle: +t.angle.toFixed(3), shield: !!t.shield, mshield: t.mshield || 0, rainbow: t.rainbow || 0, chute: !!t.chute, spider: !!t.spider, rot: +(t.rot || 0).toFixed(2), frozen: t.frozen ? 1 : 0, fuelMax: t.fuelMax, dmgMul: t.dmgMul, roundKills: t.roundKills || 0, tier: t.tier || null, skin: t.skin || 'tank' , boat: !!t.boat, buried: !!t.buried }; }
   roundInfo() { return { mapArg: this.mapArg || this.room.map, round: this.round, total: this.total, seed: this.seed, kind: this.world.kind, teamMode: this.teamMode, teamWins: this.teamWins, tanks: this.tanks.map(t => this.tankView(t)), crates: this.sim.crates.map(c => ({ id: c.id, x: c.x, y: c.y })), turnSec: this.turnSec, data: this.room.data, tw: this.sim.twView ? this.sim.twView() : [], env: this.sim.envView() }; }
 
   startRound() {
@@ -84,6 +84,7 @@ class Battle {
     if (this.dead) return;
     if (this.aliveTeams().length <= 1) return this.endRound();
     if (!this.envDone) { // 환경 요소 차례 (번개·운석·화산·밀물 …)
+      for (const x of this.tanks) if (x.mshield === 2) x.mshield = 0; // 🔰 강화 방어막은 맞은 차례가 끝나면 사라짐
       this.envDone = true; if (!first) this.chargeTurn(); const ni = this.pickNext();
       const r = this.sim.resolveEnv(ni);
       for (const e of r.ev) { if (e.e === 'boom') this.ops.push([e.dirt ? 1 : 0, e.x, e.y, e.r]); else if (e.e === 'fill') this.ops.push([2, e.x1, e.y1, e.x2, e.y2]); else if (e.e === 'clear') this.ops.push([3, e.x1, e.y1, e.x2, e.y2]); }
@@ -114,7 +115,7 @@ class Battle {
     const away = !t.isAI && !this.io.online(t.uid);
     const ms = t.isAI ? 0 : (away ? 4000 : this.turnSec * 1000);
     this.deadline = Date.now() + ms;
-    this.bc({ t: 'b_turn', i: idx, frz, order: this.orderView(), wind: +this.sim.wind.toFixed(2), ms, cycle: this.cycle, extra, tw: this.sim.twView ? this.sim.twView() : [], twNew: twN ? (twN.fire ? 2 : 1) : 0, env: this.sim.envView() });
+    this.bc({ t: 'b_turn', i: idx, frz, msh: this.tanks.map(x => x.mshield || 0), order: this.orderView(), wind: +this.sim.wind.toFixed(2), ms, cycle: this.cycle, extra, tw: this.sim.twView ? this.sim.twView() : [], twNew: twN ? (twN.fire ? 2 : 1) : 0, env: this.sim.envView() });
     if (t.isAI) this.later(() => this.aiAct(t), 900);
     else { const myRound = this.round, myTurn = this.turnId = (this.turnId || 0) + 1; this.later(() => { if (this.state === 'aim' && this.turn === idx && this.round === myRound && this.turnId === myTurn) { this.bc({ t: 'b_sys', text: `${t.name} 시간 끝!` }); this.nextTurn(); } }, ms + 300); }
     void p;
@@ -149,9 +150,10 @@ class Battle {
     const t = this.curOf(uid); if (!t) return; const k = String(m.k || ''); let ok = true; let team = null;
     // 수리 키트·방어막(무지개 포함)은 한 라운드에 각각 3번까지 (12/11 선생님 결정, 시작 방어막은 세지 않음)
     if (E.HEAL[k]) { if (this.flags.repairUsed || t.hp >= t.hpMax || (t.healN || 0) >= 3) ok = false; else { t.hp = Math.min(t.hpMax, t.hp + E.HEAL[k]); this.flags.repairUsed = true; t.healN = (t.healN || 0) + 1; } }
-    else if (k === 'shield') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.shield = true; t.shieldN = (t.shieldN || 0) + 1; } }
-    else if (k === 'rainbow') { if (t.shield || t.rainbow > 0 || (t.shieldN || 0) >= 3) ok = false; else { t.rainbow = 3; t.shieldN = (t.shieldN || 0) + 1; } }
-    else if (k === 'bless') { if ((t.blessN || 0) >= 1) ok = false; else { t.blessN = 1; team = this.tanks.filter(o => o.alive && (this.teamMode ? o.team === t.team : o === t)); for (const o of team) { o.hp = Math.min(o.hpMax, o.hp + 10); if (!o.shield && !(o.rainbow > 0)) o.shield = true; } team = team.map(o => this.tankView(o)); } }   // 🌸 유하영의 축복: 팀 전원 체력 +10, 방어막 1개 (라운드당 1번)
+    else if (k === 'shield') { if (t.shield || t.rainbow > 0 || t.mshield || (t.shieldN || 0) >= 3) ok = false; else { t.shield = true; t.shieldN = (t.shieldN || 0) + 1; } }
+    else if (k === 'mshield') { if (t.shield || t.rainbow > 0 || t.mshield || (t.shieldN || 0) >= 3) ok = false; else { t.mshield = 1; t.shieldN = (t.shieldN || 0) + 1; } } // 🔰 강화 방어막
+    else if (k === 'rainbow') { if (t.shield || t.rainbow > 0 || t.mshield || (t.shieldN || 0) >= 3) ok = false; else { t.rainbow = 3; t.shieldN = (t.shieldN || 0) + 1; } }
+    else if (k === 'bless') { if ((t.blessN || 0) >= 1) ok = false; else { t.blessN = 1; team = this.tanks.filter(o => o.alive && (this.teamMode ? o.team === t.team : o === t)); for (const o of team) { o.hp = Math.min(o.hpMax, o.hp + 10); if (!o.shield && !(o.rainbow > 0) && !o.mshield) o.shield = true; } team = team.map(o => this.tankView(o)); } }   // 🌸 유하영의 축복: 팀 전원 체력 +10, 방어막 1개 (라운드당 1번)
     else if (k === 'chute') t.chute = true;
     else if (k === 'boat') { if (t.boat) ok = false; else t.boat = true; }
     else if (k === 'spider') t.spider = true;

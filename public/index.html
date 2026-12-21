@@ -1040,6 +1040,7 @@ const W={
  scope:'<circle cx="32" cy="32" r="20" fill="#e7f5ff" stroke="'+O+'" stroke-width="3"/><circle cx="32" cy="32" r="20" fill="none" stroke="#339af0" stroke-width="2" opacity=".6"/><path d="M32 8 V24 M32 40 V56 M8 32 H24 M40 32 H56" stroke="'+O+'" stroke-width="2.5"/><circle cx="32" cy="32" r="3" fill="#e03131"/>',
  double:bomb(22,38,11,'#495057',0)+bomb(42,28,11,'#495057',0)+'<text x="50" y="58" font-size="16" font-weight="900" text-anchor="middle" fill="#ffd43b" stroke="'+O+'" stroke-width="1" font-family="sans-serif">×2</text>',
  shield:shield(32,32,1.5,'#4dabf7'),
+ mshield:shield(32,32,1.75,'#1c3f8f')+shield(32,32,1.3,'#ffd43b')+shield(32,32,0.85,'#4dabf7'),
  rainbow:'<path d="M32 9 L51 16 Q51 40 32 55 Q13 40 13 16 Z" fill="#fff" stroke="'+O+'" stroke-width="2.5" stroke-linejoin="round"/><clipPath id="ico_rb"><path d="M32 9 L51 16 Q51 40 32 55 Q13 40 13 16 Z"/></clipPath><g clip-path="url(#ico_rb)">'+['#f03e3e','#ff922b','#ffd43b','#51cf66','#339af0','#845ef7'].map((c,i)=>`<rect x="${13+i*6.4}" y="8" width="6.6" height="50" fill="${c}"/>`).join('')+'</g><path d="M32 9 L51 16 Q51 40 32 55 Q13 40 13 16 Z" fill="none" stroke="'+O+'" stroke-width="2.5" stroke-linejoin="round"/>',
  bless:[0,72,144,216,288].map(a=>`<ellipse cx="32" cy="19" rx="8" ry="12" fill="#ffc9e6" stroke="${O}" stroke-width="2" transform="rotate(${a} 32 32)"/>`).join('')+'<circle cx="32" cy="32" r="6" fill="#ffd43b" stroke="'+O+'" stroke-width="2"/>',
  chute:'<path d="M8 28 Q32 0 56 28 Q50 24 44 28 Q38 24 32 28 Q26 24 20 28 Q14 24 8 28 Z" fill="#ff922b" stroke="'+O+'" stroke-width="2.3" stroke-linejoin="round"/><path d="M26 12 Q24 20 20 28 M38 12 Q40 20 44 28" stroke="#ffd8a8" stroke-width="2" fill="none"/><path d="M8 28 L28 50 M56 28 L36 50 M32 28 V48" stroke="'+O+'" stroke-width="1.5"/><rect x="25" y="47" width="14" height="10" rx="2" fill="#5c7c3a" stroke="'+O+'" stroke-width="2"/>',
@@ -1052,7 +1053,7 @@ const W={
 };
 // 배경 색: 필살기 = 금색, 아이템 = 청록, 포탄 = 남색
 const ULT={zeus:1,poseidon:1,earth:1,sun:1};
-const BG=k=>ULT[k]?['#7a4b00','#e8a400']:(W[k]&&/^(repair|scope|double|shield|rainbow|bless|chute|boat|tele|warp|spider|rope|startShield)/.test(k))?['#0b4f4a','#1c8c7f']:['#1e2f52','#35528c'];
+const BG=k=>ULT[k]?['#7a4b00','#e8a400']:(W[k]&&/^(repair|scope|double|shield|mshield|rainbow|bless|chute|boat|tele|warp|spider|rope|startShield)/.test(k))?['#0b4f4a','#1c8c7f']:['#1e2f52','#35528c'];
 return function(k,px){const b=W[k];if(!b)return '';const [c1,c2]=BG(k);px=px||40;
   return `<svg class="ico" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="14" fill="${c1}"/><rect x="1" y="1" width="62" height="32" rx="14" fill="${c2}" opacity=".55"/>${b}<rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="1.5"/></svg>`};
 })();
@@ -1104,6 +1105,7 @@ const ITEMS={
  double:{name:'두 번 쏘기',desc:'쏘면 같은 곳으로 한 발 더',price:150},
  bless:{name:'🌸 유하영의 축복',desc:'우리 팀 모두 체력 +10과 방어막 1개! (개인전은 나만) · 라운드당 1번 · 이 방어막은 3번 제한에 안 셈',price:400},
  shield:{name:'방어막',desc:'다음 피해를 절반으로 · 라운드당 3번(무지개 포함)',price:100},
+ mshield:{name:'강화 방어막',desc:'두꺼운 방어막 · 처음 맞은 차례가 끝날 때까지 받는 피해가 모두 절반 · 라운드당 3번(방어막 합쳐)',price:190},
  chute:{name:'낙하산',desc:'이번 라운드 동안 떨어질 때 펴져서 천천히, 바람 따라 날아감',price:50},
  boat:{name:'구명정',desc:'쓰면 이번 라운드 동안 1번, 물에 빠질 때 가라앉지 않고 그 자리에 흙 바닥(구명정)이 생겨 위에 올라섬',price:70}
 };
@@ -1112,7 +1114,7 @@ ITEMS.warp={name:'이동 포탄',desc:'다음 포탄이 떨어진 곳으로 내 
 ITEMS.spider={name:'스파이더',desc:'이번 라운드 동안 벽·천장에 붙어 다니고 잘 안 떨어짐',price:150};
 ITEMS.rope={name:'🕸 거미줄',desc:'이번 턴 동안 거미줄을 쏴서 매달려 이동 · 조준해서 놓으면 발사 · ↑↓(W·S) 줄 길이 · ◀▶ 흔들기 · 점프로 끊고 날아가기',price:70};
 ITEMS.rainbow={name:'무지개 방어막',desc:'피해를 3번 완전히 막아 줌 · 다른 방어막과 함께 못 씀',price:260};
-const IORDER=['repairS','repair','repairL','scope','double','shield','rainbow','bless','chute','boat','tele','warp','spider','rope'];
+const IORDER=['repairS','repair','repairL','scope','double','shield','mshield','rainbow','bless','chute','boat','tele','warp','spider','rope'];
 // 시작 아이템: 전투에서 누르지 않아도 라운드가 시작되면 자동으로 쓰임
 ITEMS.startShield={name:'시작 방어막',desc:'라운드가 시작되자마자 자동으로 방어막이 켜짐 (라운드마다 1개 사용)',price:110};
 const SORDER=['startShield'];
@@ -1752,7 +1754,7 @@ function chargeTurn(){if(G.charged||G.turn<0||!G.tanks[G.turn])return;const t=G.
 function turnOrder(){if(G.online)return (G.order||[]).map(i=>G.tanks[i]).filter(t=>t&&t.alive);return G.tanks.filter(t=>t.alive&&t!==G.cur).sort((a,b)=>(a.delay||0)-(b.delay||0))}
 function nextTurn(first){
   if(checkRoundEnd())return;
-  if(!G.envDone){G.envDone=true;G.proj=[];G.delayed=[];
+  if(!G.envDone){mshieldEnd(G.tanks);G.envDone=true;G.proj=[];G.delayed=[];
     if(!first)chargeTurn();gasTurn(G.env,envCtx(),G.twisters,surfTopS);{const ni=pickNextTurn();const hs=gasHits(G.env,G.tanks,ni,false);for(const h of hs){hurt(h.t,h.d,G.tanks[h.o.oi]);addText(h.t.x,h.t.y-46,gasLabel(h.o),h.o.fire?'#ffb347':'#b6ff6b',1.2,18)}if(hs.length&&checkRoundEnd())return}
     if(envTurn(G.env,envCtx(),G.twisters.length)){G.state='envfly';G.flyT=0;G.envFirst=!!first;G.panHold=0;return}}
   G.envDone=false;G.envFirst=false;
@@ -2054,7 +2056,8 @@ function hurt(t,dmg,src){
   if(!t.alive||dmg<=0)return;
   if(src&&src!==t&&G.teamMode&&sameTeam(src,t))dmg*=FF_MUL;
   if(t.rainbow>0){t.rainbow--;addText(t.x,t.y-58,t.rainbow?`무지개 방어막! (남은 ${t.rainbow}번)`:'무지개 방어막 깨짐!','#ffd6ff',1.2,16);return}
-  if(t.shield){dmg*=0.5;t.shield=false;addText(t.x,t.y-58,'방어막!','#8ff',1,16)}
+  if(t.mshield){dmg*=0.5;if(t.mshield===1){t.mshield=2;addText(t.x,t.y-62,'🔰 강화 방어막! 이번 차례 피해 모두 절반','#9fd0ff',1.6,16)}else addText(t.x,t.y-62,'🔰 절반!','#9fd0ff',0.8,14)}
+  else if(t.shield){dmg*=0.5;t.shield=false;addText(t.x,t.y-58,'방어막!','#8ff',1,16)}
   dmg=Math.min(t.hp,Math.max(1,Math.round(dmg)));t.hp-=dmg;addText(t.x+rand(-8,8),t.y-44,'-'+dmg,'#ff6b6b',1.2,20);
   if(src&&src!==t){if(sameTeam(src,t)&&G.teamMode){if(src===G.me)addText(t.x,t.y-60,'아군이에요!','#ffb3b3',1,14)}else{t.lastHit=src;src.p.dmg+=dmg;if(src===G.me)addGold('피해 보상',dmg)}}
   if(t.hp<=0)killTank(t)}
@@ -2419,7 +2422,7 @@ addEventListener('keyup',e=>{const c=e.code||e.key;if(['ArrowUp','KeyW','ArrowDo
 /* ---------- 무기 · 아이템 선택 ---------- */
 // ⚡ 단축 슬롯 4칸 (포트리스2처럼): 사 둔 포탄·아이템을 넣어 두고 한 번 눌러 바로 장전·사용
 const SLOT_IC={earth:'🟫',basic:'💣',scatter:'🎆',mid:'💥',multi:'🚀',homing:'🎯',gasS:'☠',gasM:'☠',gasL:'☠',fire:'🔥',big:'💣',dig:'⛏',drill:'🔩',shock:'💨',mirv:'✴️',roller:'⚙️',dirtS:'🟫',dirt:'🟫',dirtL:'🟫',dirtX:'⛰️',triple:'💫',leap:'🐸',napalm:'🔥',air:'✈️',death:'💀',nuke:'☢️',gasX:'☣️',fireX:'🌋',bless:'🌸',zeus:'⚡',poseidon:'🌊',sun:'☀️',
-  repairS:'🩹',repair:'🧰',repairL:'❤️',scope:'🔭',double:'✌️',shield:'🛡',rainbow:'🌈',chute:'🪂',boat:'🛟',tele:'🌀',warp:'🛸',spider:'🕷',rope:'🕸'};
+  repairS:'🩹',repair:'🧰',repairL:'❤️',scope:'🔭',double:'✌️',shield:'🛡',mshield:'🔰',rainbow:'🌈',chute:'🪂',boat:'🛟',tele:'🌀',warp:'🛸',spider:'🕷',rope:'🕸'};
 function slotsOf(){if(!D.slots||D.slots.length!==4)D.slots=['w:mid','w:multi','i:repairS','i:scope'];return D.slots}
 function slotInfo(v){if(!v)return null;const [t,k]=v.split(':');if(t==='w'&&WEAPONS[k])return{t,k,name:WEAPONS[k].name,cnt:k==='basic'?'∞':(D.ammo[k]||0)};if(t==='i'&&ITEMS[k])return{t,k,name:ITEMS[k].name,cnt:D.items[k]||0};return null}
 function slotBtnHtml(i,v){const S=slotInfo(v);return S?`<span class="ky">${i+1}</span><span class="ct">${S.cnt}</span><span class="ic">${ICO(S.k,26)||SLOT_IC[S.k]||(S.t==='w'?'🚀':'🧰')}</span><span class="nm">${S.name}</span>`:`<span class="ky">${i+1}</span><span class="ic">＋</span><span class="nm">비어 있음</span>`}
@@ -2454,7 +2457,7 @@ function openTray(kind){if(trayKind===kind){closeTray();return}trayKind=kind;con
   tr.innerHTML=`<div class="trhead"><b>${kind==='w'?'💣 포탄 고르기':'🧰 아이템 쓰기'}</b><button id="trSlot">⚡ 단축 슬롯</button><button class="x" id="trX">✕</button></div><div class="trgrid" id="trGrid"></div><div class="trnav" id="trNav"><button id="trUp">▲</button><span id="trPg">1 / 1</span><button id="trDn">▼</button></div>`;
   $('#trSlot').onclick=()=>{closeTray();openSlots(0)};$('#trX').onclick=closeTray;const gr=$('#trGrid');
   if(kind==='w'){WORDER.forEach(k=>{const W=WEAPONS[k];const cnt=k==='basic'?'∞':(D.ammo[k]||0);gr.appendChild(trayTile(k,W,cnt,G.weapon===k,k!=='basic'&&!(D.ammo[k]>0),()=>{G.weapon=k;closeTray();updateHud()}))})}
-  else{IORDER.forEach(k=>{const I=ITEMS[k];const dis=!(D.items[k]>0)||!myAimTurn()||(ITEMS[k].heal&&G.repairUsed)||(k==='chute'&&G.me.chute)||(k==='boat'&&G.me.boat)||(k==='double'&&G.double)||(k==='scope'&&G.scope)||((k==='shield'||k==='rainbow')&&(G.me.shield||G.me.rainbow>0))||(k==='tele'&&G.teleArm)||(k==='warp'&&G.warp)||(k==='spider'&&G.me.spider);gr.appendChild(trayTile(k,I,D.items[k]||0,false,dis,()=>{useItem(k);closeTray()}))})}
+  else{IORDER.forEach(k=>{const I=ITEMS[k];const dis=!(D.items[k]>0)||!myAimTurn()||(ITEMS[k].heal&&G.repairUsed)||(k==='chute'&&G.me.chute)||(k==='boat'&&G.me.boat)||(k==='double'&&G.double)||(k==='scope'&&G.scope)||((k==='shield'||k==='rainbow'||k==='mshield')&&anySh(G.me))||(k==='tele'&&G.teleArm)||(k==='warp'&&G.warp)||(k==='spider'&&G.me.spider);gr.appendChild(trayTile(k,I,D.items[k]||0,false,dis,()=>{useItem(k);closeTray()}))})}
   tr.classList.remove('hidden');
   const step=d=>{gr.scrollTop=Math.round(gr.scrollTop/gr.clientHeight+d)*gr.clientHeight;setTimeout(trayNav,350)};
   $('#trUp').onclick=()=>step(-1);$('#trDn').onclick=()=>step(1);gr.onscroll=trayNav;
@@ -2468,10 +2471,11 @@ $('#bWeapon').onclick=()=>{if(G)openTray('w')};
 $('#bItem').onclick=()=>{if(G)openTray('i')};
 function useItem(k){if(!myAimTurn()||!(D.items[k]>0))return;const t=G.me;if(G.online&&k!=='tele'&&window.onlineItem)return window.onlineItem(k);
   // 수리 키트·방어막(무지개 포함)은 한 라운드에 각각 3번까지 (시작 방어막은 세지 않음)
-  if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow')&&!(t.shield||t.rainbow>0)&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
+  if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow'||k==='mshield')&&!anySh(t)&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
   if(ITEMS[k].heal){if(G.repairUsed){toast('수리는 한 턴에 한 번만 할 수 있어요');return}if(t.hp>=t.hpMax){toast('체력이 가득해요');return}
     const h=ITEMS[k].heal;t.hp=Math.min(t.hpMax,t.hp+h);G.repairUsed=true;t.healN=(t.healN||0)+1;addText(t.x,t.y-50,`+${h} 수리`,'#7dffb1',1.2,18)}
-  if((k==='shield'||k==='rainbow')&&(t.shield||t.rainbow>0)){toast('방어막은 겹쳐 쓸 수 없어요');return}
+  if((k==='shield'||k==='rainbow'||k==='mshield')&&anySh(t)){toast('방어막은 겹쳐 쓸 수 없어요');return}
+  if(k==='mshield'){t.mshield=1;t.shieldN=(t.shieldN||0)+1;addText(t.x,t.y-50,`🔰 강화 방어막! (이번 라운드 ${t.shieldN}/3)`,'#9fd0ff',1.4,17)}
   if(k==='rainbow'){t.rainbow=3;t.shieldN=(t.shieldN||0)+1;addText(t.x,t.y-50,'무지개 방어막! (3번 막음)','#ffd6ff',1.4,18)}
   if(k==='scope'){G.scope=true;addText(t.x,t.y-50,'조준경!','#fff',1,16)}
   if(k==='double'){G.double=true;addText(t.x,t.y-50,'두 번 쏘기 준비!','#fff',1,16)}
@@ -2479,7 +2483,7 @@ function useItem(k){if(!myAimTurn()||!(D.items[k]>0))return;const t=G.me;if(G.on
   if(k==='spider'){t.spider=true;t.detachT=0;addText(t.x,t.y-50,'스파이더!','#c9ff7a',1.2,18)}
   if(k==='rope'){G.ropeArm=true;addText(t.x,t.y-50,'🕸 거미줄 준비! 조준해서 놓으면 발사','#fff',1.6,16)}
   if(k==='tele'){G.teleArm=true;toast('갈 곳을 눌러 주세요');updateHud();return} // 실제로 옮겨질 때 개수 차감
-  if(k==='bless'){if((t.blessN||0)>=1){toast('유하영의 축복은 한 라운드에 1번만 쓸 수 있어요');return}t.blessN=1;const L=blessTargets(t,G.tanks,G.teamMode);for(const o of L){o.hp=Math.min(o.hpMax,o.hp+10);if(!o.shield&&!(o.rainbow>0))o.shield=true}startCutscene('bless',t,t.x,t.y);setTimeout(()=>{if(G)L.forEach(blessFx)},1900)}
+  if(k==='bless'){if((t.blessN||0)>=1){toast('유하영의 축복은 한 라운드에 1번만 쓸 수 있어요');return}t.blessN=1;const L=blessTargets(t,G.tanks,G.teamMode);for(const o of L){o.hp=Math.min(o.hpMax,o.hp+10);if(!anySh(o))o.shield=true}startCutscene('bless',t,t.x,t.y);setTimeout(()=>{if(G)L.forEach(blessFx)},1900)}
   if(k==='shield'){t.shield=true;t.shieldN=(t.shieldN||0)+1;addText(t.x,t.y-50,`방어막! (이번 라운드 ${t.shieldN}/3)`,'#8ff',1,16)}
   if(k==='chute'){t.chute=true;addText(t.x,t.y-50,'낙하산 준비! 뛰어내려 보세요','#fff',1.4,16)}
   if(k==='boat'){t.boat=true;addText(t.x,t.y-50,'🛟 구명정 준비! 물에 빠지면 흙 바닥이 생겨요','#bfe9ff',1.6,16)}
@@ -2497,7 +2501,7 @@ function updateMyStat(){const m=G&&G.me;if(!m)return;const hp=Math.max(0,Math.ro
   $('#msName').textContent=(G.teamMode?(m.team===0?'🔵 ':'🔴 '):'')+m.name+(m.alive?'':' · 격파됨');
   const bar=$('#msHp');bar.style.width=(r*100)+'%';bar.style.background=r>0.6?'linear-gradient(90deg,#2ecc71,#7dffb1)':r>0.3?'linear-gradient(90deg,#f39c12,#ffd43b)':'linear-gradient(90deg,#e0434f,#ff8a8a)';
   $('#msHpTxt').textContent=`❤ ${hp} / ${mx}`;
-  $('#msBuff').textContent=(m.shield?'🛡 ':'')+(m.rainbow>0?'🌈×'+m.rainbow+' ':'')+(m.spider?'🕷 ':'')+(m.chute?'🪂':'')+(m.boat?' 🛟':'');
+  $('#msBuff').textContent=(m.shield?'🛡 ':'')+(m.mshield?(m.mshield===2?'🔰½ ':'🔰 '):'')+(m.rainbow>0?'🌈×'+m.rainbow+' ':'')+(m.spider?'🕷 ':'')+(m.chute?'🪂':'')+(m.boat?' 🛟':'');
   const st=$('#myStat');st.classList.toggle('low',m.alive&&r<=0.3);st.classList.toggle('dead',!m.alive);
   $('#bFollow').classList.toggle('on',!!(D&&D.set.follow));
   const roped=!!(m.rope&&myAimTurn());$('#bRU').classList.toggle('hidden',!roped);$('#bRD').classList.toggle('hidden',!roped);$('#bRopeOff').classList.toggle('hidden',!(G.ropeArm&&myAimTurn()));$('#bJump').textContent=roped?'끊기':'점프'}
@@ -2730,7 +2734,10 @@ function ultTargets(owner,x,y,kind,tanks,teamMode){return tanks.filter(t=>t.aliv
 //   제우스 40% + 10 · 포세이돈 25% + 5 · 태양신 30% + 8. 방어막이 있으면 % 부분만 반으로(방어막은 쓰고 사라짐), 고정 피해는 그대로. 무지개 방어막은 못 막음
 const ULTDMG={zeus:[0.40,10],poseidon:[0.25,5],earth:[0.05,5],sun:[0.30,8]};
 function ultDmg(kind,hp,sh){const [pc,fx]=ULTDMG[kind];return Math.max(1,Math.round(hp*pc*(sh?0.5:1))+fx)}
-function ultHurt(t,k,src){const sh=!!t.shield,d=ultDmg(k,t.hp,sh),rb=t.rainbow;t.shield=false;t.rainbow=0;if(sh)addText(t.x,t.y-100,'🛡 방어막! % 피해 절반','#8ff',1.6,18);hurt(t,d,src);if(t.alive)t.rainbow=rb}
+function ultHurt(t,k,src){const ms=t.mshield,sh=!!t.shield||!!ms,d=ultDmg(k,t.hp,sh),rb=t.rainbow;t.shield=false;t.rainbow=0;t.mshield=0;if(sh)addText(t.x,t.y-100,(ms?'🔰 강화 방어막!':'🛡 방어막!')+' % 피해 절반','#8ff',1.6,18);hurt(t,d,src);if(t.alive){t.rainbow=rb;if(ms)t.mshield=2}}
+/* 🔰 강화 방어막: 1=켜 둠(아직 안 맞음), 2=맞은 차례 동안 피해 절반(그 차례가 끝나면 사라짐) */
+function anySh(t){return !!(t.shield||t.rainbow>0||t.mshield)}
+function mshieldEnd(list){for(const t of list||[])if(t.mshield===2)t.mshield=0}
 function startCutscene(kind,owner,x,y){if(!G)return;G.cut={kind,name:owner?owner.name:'',mine:owner===G.me,t0:performance.now(),x,y};if(!DIR.intro)DIR.boom={x,y:y-120,t:ULT_T+1.4};sfx('ult_'+kind)}
 // 혼자 하기: 떨어진 순간
 function ultStartS(p){startCutscene(p.w,p.owner,p.x,p.y);G.delayed.push({t:ULT_T,fn:()=>ultApplyS(p)})}
@@ -2761,7 +2768,7 @@ function drawEarthAnim(){const A=G&&G.earthAnim;if(!A)return;const now=performan
     ctx.fillStyle='rgba(60,35,15,.35)';ctx.fillRect(r.x-r.s/2+0.5,r.y-r.s*3,r.s-1,r.s*2.4);ctx.fillStyle=r.c;ctx.fillRect(r.x-r.s/2,r.y-r.s/2,r.s,r.s)}
   ctx.restore();A.rain=A.rain.filter(r=>!r.dead);
   if(f>=1&&!A.rain.length)G.earthAnim=null}
-function directHurt(t,d,src){const sh=t.shield,rb=t.rainbow;t.shield=false;t.rainbow=0;hurt(t,d,src);if(t.alive){t.shield=sh;t.rainbow=rb}}
+function directHurt(t,d,src){const sh=t.shield,rb=t.rainbow,ms=t.mshield;t.shield=false;t.rainbow=0;t.mshield=0;hurt(t,d,src);if(t.alive){t.shield=sh;t.rainbow=rb;t.mshield=ms}}
 // ── 월드 효과 ──
 function boltFx(x,y,center){if(!G)return;(G.bolts||(G.bolts=[])).push({x,y,t0:performance.now(),seed:Math.random()*99,big:!!center});G.flash=Math.max(G.flash||0,0.5);G.shake=Math.max(G.shake||0,center?10:16);if(!center){sfx('bx_zap');addText(x,y-80,'⚡ 제우스의 번개!','#ffe066',1.6,22)}}
 function sunrayFx(x,y){if(!G)return;(G.rays||(G.rays=[])).push({x,y,t0:performance.now()});G.flash=Math.max(G.flash||0,0.6);G.shake=Math.max(G.shake||0,18);sfx('bigboom');addText(x,y-90,'☀️ 심판!','#ffd166',1.6,24)}
@@ -2946,6 +2953,7 @@ function drawTank(t){
   ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-13,-15,26,2);
   }
   if(t.shield){ctx.strokeStyle='rgba(120,240,255,.85)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-10,26,0,7);ctx.stroke()}
+  if(t.mshield){const on=t.mshield===2,pu=on?0.5+0.5*Math.sin(performance.now()/120):0;ctx.lineWidth=5;ctx.strokeStyle=on?`rgba(255,212,59,${0.6+0.4*pu})`:'rgba(60,120,230,.9)';ctx.beginPath();ctx.arc(0,-10,28,0,7);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='rgba(190,230,255,.95)';ctx.beginPath();ctx.arc(0,-10,23.5,0,7);ctx.stroke();if(on){ctx.fillStyle='rgba(255,212,59,.12)';ctx.beginPath();ctx.arc(0,-10,28,0,7);ctx.fill()}}
   if(t.rainbow>0){const cols=['#ff4d4d','#ffa94d','#ffe14d','#5cd65c','#4dabff','#9775fa'];const sp=performance.now()/400;
     for(let i=0;i<cols.length;i++){ctx.strokeStyle=cols[i];ctx.lineWidth=2.5;ctx.globalAlpha=0.85;ctx.beginPath();ctx.arc(0,-10,24+t.rainbow*2,sp+i*Math.PI/3,sp+(i+1)*Math.PI/3);ctx.stroke()}ctx.globalAlpha=1}
   ctx.restore();
@@ -3925,7 +3933,7 @@ function makeSim(w, tanks, opts) {
     if (!t.alive || dmg <= 0) return;
     if (src && src !== t && S.teamMode && sameTeam(src, t)) dmg *= FF_MUL;
     if (t.rainbow > 0) { t.rainbow--; E({ e: 'hit', i: t.i, d: 0, rb: t.rainbow }); return; }
-    let sh = 0; if (t.shield) { dmg *= 0.5; t.shield = false; sh = 1; }
+    let sh = 0; if (t.mshield) { dmg *= 0.5; if (t.mshield === 1) { t.mshield = 2; sh = 2; } else sh = 3; } /* 🔰 강화 방어막: 맞은 차례 동안 피해 절반 */ else if (t.shield) { dmg *= 0.5; t.shield = false; sh = 1; }
     dmg = Math.min(t.hp, Math.max(1, Math.round(dmg))); t.hp -= dmg;
     E({ e: 'hit', i: t.i, d: dmg, sh, cov: cov !== undefined && cov < 0.8 ? Math.round((1 - cov) * 100) : 0, hp: t.hp });
     if (src && src !== t) { if (sameTeam(src, t) && S.teamMode) { E({ e: 'ff', i: t.i, by: src.i }); } else { t.lastHit = src; src.dmgDealt = (src.dmgDealt || 0) + dmg; goldFor(src, '피해 보상', dmg); } }
@@ -4050,9 +4058,9 @@ function makeSim(w, tanks, opts) {
     if (p.x < 0 || p.x >= WW || p.y > WH) { p.dead = true; return; }
     if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
   /* ⚡🌊☀️ 필살기 (index.html의 ultApplyS와 같은 규칙): 제우스 = 반지름 450 안 적 체력 절반, 포세이돈 = 모든 적 피해 35 + 밀어냄, 태양신 = 모든 적 체력 1/4만 (최소 25) */
-  function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow; t.shield = false; t.rainbow = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; } }
+  function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow, ms = t.mshield; t.shield = false; t.rainbow = 0; t.mshield = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; t.mshield = ms; } }
   // 12/11: 제우스 40%+10, 포세이돈 25%+5, 태양신 30%+8 — 방어막은 % 부분만 반으로(쓰고 사라짐), 무지개 방어막은 못 막음
-  function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
+  function ultHurt(t, k, src) { const ms = t.mshield, sh = t.shield || ms; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; t.mshield = 0; if (sh) text(t.x, t.y - 100, (ms ? '🔰 강화 방어막!' : '🛡 방어막!') + ' % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) { t.rainbow = rb; if (ms) t.mshield = 2; } }
   // 🟫 대지신의 분노 (index.html earthPlan·earthFill과 같은 규칙)
   function earthPlan(L) { const R = Math.random, deps = []; for (const t of L) { const full = R() < 0.45, top = full ? t.y - 80 - R() * 36 : t.y - 30 - R() * 16; deps.push({ x: Math.round(t.x), hw: Math.round(75 + R() * 35), top: Math.round(top), H: Math.round(t.y + 12 - top) }); }
     for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(h * 2.2 + 10 + R() * 20), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
@@ -4582,8 +4590,8 @@ function buildTerrain(world){
 }
 function mkTank(v,players){const p=players[v.i]||(players[v.i]={name:v.name,points:0,kills:0,dmg:0,isAI:v.isAI});
   return {i:v.i,uid:v.uid,p,team:v.team,name:v.name,color:v.color,isAI:v.isAI,x:v.x,y:v.y,vx:0,vy:0,air:false,peak:v.y,hp:v.hp,hpMax:v.hpMax,alive:v.alive,angle:v.angle,
-    dmgMul:v.dmgMul,fuelMax:v.fuelMax,fuel:0,shield:v.shield,rainbow:v.rainbow,chute:v.chute,boat:!!v.boat,buried:!!v.buried,spider:v.spider,rot:v.rot||0,roundKills:v.roundKills||0,tier:v.tier||null,skin:v.skin||'tank',lastHit:null,deathOrder:0,tx:v.x,ty:v.y}}
-function setFromView(t,v){Object.assign(t,{x:v.x,y:v.y,tx:v.x,ty:v.y,hp:v.hp,alive:v.alive,shield:v.shield,rainbow:v.rainbow,chute:v.chute,boat:!!v.boat,buried:!!v.buried,spider:v.spider,rot:v.rot||0,isAI:v.isAI,frozen:v.frozen||0});if(t!==G.me||G.cur!==G.me)t.angle=v.angle;t.vx=0;t.vy=0;t.air=false}
+    dmgMul:v.dmgMul,fuelMax:v.fuelMax,fuel:0,shield:v.shield,mshield:v.mshield||0,rainbow:v.rainbow,chute:v.chute,boat:!!v.boat,buried:!!v.buried,spider:v.spider,rot:v.rot||0,roundKills:v.roundKills||0,tier:v.tier||null,skin:v.skin||'tank',lastHit:null,deathOrder:0,tx:v.x,ty:v.y}}
+function setFromView(t,v){Object.assign(t,{x:v.x,y:v.y,tx:v.x,ty:v.y,hp:v.hp,alive:v.alive,shield:v.shield,mshield:v.mshield||0,rainbow:v.rainbow,chute:v.chute,boat:!!v.boat,buried:!!v.buried,spider:v.spider,rot:v.rot||0,isAI:v.isAI,frozen:v.frozen||0});if(t!==G.me||G.cur!==G.me)t.angle=v.angle;t.vx=0;t.vy=0;t.air=false}
 
 function onRound(info){
   BT.eng=!!(ON.room&&ON.room.data==='eng');
@@ -4603,7 +4611,7 @@ function onRound(info){
   if(G.me.shield&&!G.me.isAI&&D.items.startShield>0){D.items.startShield--;saveNow();addText(G.me.x,G.me.y-110,`시작 방어막 켜짐! (남은 ${D.items.startShield}개)`,'#8ff',2.2,18)}
   updateHud();
 }
-function onTurn(m){if(!G||!G.online)return;finishPlay();if(typeof wordTipNext==='function')wordTipNext();if(m.tw)G.twisters=m.tw;if(m.env)G.env=m.env;if(m.twNew&&typeof addText==='function'){const t=m.tw[m.tw.length-1];if(t)addText(t.x,t.base-t.h-20,m.twNew===2?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',m.twNew===2?'#ff8a3d':'#d8ecff',2.2,22)}
+function onTurn(m){if(!G||!G.online)return;finishPlay();if(m.msh)m.msh.forEach((v,i)=>{if(G.tanks[i])G.tanks[i].mshield=v});if(typeof wordTipNext==='function')wordTipNext();if(m.tw)G.twisters=m.tw;if(m.env)G.env=m.env;if(m.twNew&&typeof addText==='function'){const t=m.tw[m.tw.length-1];if(t)addText(t.x,t.base-t.h-20,m.twNew===2?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',m.twNew===2?'#ff8a3d':'#d8ecff',2.2,22)}
   const t=G.tanks[m.i];G.turn=m.i;G.cur=t;G.order=m.order||[];G.wind=m.wind;G.cycle=m.cycle;G.timer=m.ms/1000;G.timerMax=G.timer;G.camManual=false;G.zoomHold=0;if(m.ms>0&&typeof turnBannerFor==='function')setTimeout(()=>{if(G&&G.cur===t)turnBannerFor(t)},300);
   G.state=(t===G.me&&t.isAI)?'wait':'aim';G.scope=false;G.double=false;G.warp=false;G.teleArm=false;G.repairUsed=false;aim=null;closeTray();
   for(const o of G.tanks)if(o.rope)releaseRope(o,true);G.ropeArm=false;ropeV=0;
@@ -4632,7 +4640,8 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
     case 'boat':if(!t)break;raftAt(e.x,e.top);t.boat=false;t.x=t.tx=e.x;t.y=t.ty=e.top;t.vy=0;t.vx=0;t.air=false;if(typeof splashFx==='function')splashFx(e.x,e.top+10);break;
     case 'hit':if(!t)break;
       if(e.rb!==undefined&&!e.d){t.rainbow=e.rb;addText(t.x,t.y-58,e.rb?`무지개 방어막! (남은 ${e.rb}번)`:'무지개 방어막 깨짐!','#ffd6ff',1.2,16);break}
-      if(e.sh){t.shield=false;addText(t.x,t.y-58,'방어막!','#8ff',1,16)}
+      if(e.sh===2){t.mshield=2;addText(t.x,t.y-62,'🔰 강화 방어막! 이번 차례 피해 모두 절반','#9fd0ff',1.6,16)}else if(e.sh===3){t.mshield=2;addText(t.x,t.y-62,'🔰 절반!','#9fd0ff',0.8,14)}
+      else if(e.sh){t.shield=false;addText(t.x,t.y-58,'방어막!','#8ff',1,16)}
       if(e.cov)addText(t.x,t.y-76,'엄폐! 피해 '+e.cov+'% 줄임','#bfe2ff',1.4,14);
       t.hp=e.hp;addText(t.x+rand(-8,8),t.y-44,'-'+e.d,'#ff6b6b',1.2,20);break;
     case 'ff':if(e.by===BT.myI)addText(t.x,t.y-60,'아군이에요!','#ffb3b3',1,14);break;
@@ -4733,13 +4742,13 @@ window.onlineFire=function(ang,pow,w){if(!G||G.state!=='aim'||G.cur!==G.me)retur
 window.onlineBoat=function(x){send({t:'b_boat',x:+x.toFixed(1)})};
 window.onlineSkip=function(){if(!G||G.state!=='aim'||G.cur!==G.me)return;const t=G.me;G.ghost=null;send({t:'b_pos',x:+t.x.toFixed(1),y:+t.y.toFixed(1),a:+t.angle.toFixed(3),r:+(t.rot||0).toFixed(2)});send({t:'b_skip'});G.state='sent';updateHud()};
 window.onlineItem=function(k){const t=G.me;if(k==='bless'&&(t.blessN||0)>=1){toast('유하영의 축복은 한 라운드에 1번만 쓸 수 있어요');return}
-  if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow')&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
+  if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow'||k==='mshield')&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
   if(ITEMS[k].heal){if(G.repairUsed){toast('수리는 한 턴에 한 번만 할 수 있어요');return}if(t.hp>=t.hpMax){toast('체력이 가득해요');return}}
-  if((k==='shield'||k==='rainbow')&&(t.shield||t.rainbow>0)){toast('방어막은 겹쳐 쓸 수 없어요');return}
+  if((k==='shield'||k==='rainbow'||k==='mshield')&&anySh(t)){toast('방어막은 겹쳐 쓸 수 없어요');return}
   send({t:'b_item',k})};
-function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;const mine=m.i===BT.myI;if(m.ok){if(ITEMS[m.k]&&ITEMS[m.k].heal)t.healN=(t.healN||0)+1;if(m.k==='shield'||m.k==='rainbow')t.shieldN=(t.shieldN||0)+1}
+function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;const mine=m.i===BT.myI;if(m.ok){if(ITEMS[m.k]&&ITEMS[m.k].heal)t.healN=(t.healN||0)+1;if(m.k==='shield'||m.k==='rainbow'||m.k==='mshield')t.shieldN=(t.shieldN||0)+1}
   if(!m.ok){if(mine)toast('지금은 쓸 수 없어요');return}
-  const v=m.tank;t.hp=v.hp;t.shield=v.shield;t.rainbow=v.rainbow;t.chute=v.chute;t.boat=!!v.boat;if(v.spider&&!t.spider){t.spider=true;t.detachT=0}
+  const v=m.tank;t.hp=v.hp;t.shield=v.shield;t.mshield=v.mshield||0;if(m.k==='mshield'&&v.mshield)addText(t.x,t.y-50,'🔰 강화 방어막!','#9fd0ff',1.4,17);t.rainbow=v.rainbow;t.chute=v.chute;t.boat=!!v.boat;if(v.spider&&!t.spider){t.spider=true;t.detachT=0}
   if(m.k==='bless'&&m.team){t.blessN=1;const L=[];for(const tv of m.team){const o=G.tanks[tv.i];if(o){o.hp=tv.hp;o.shield=tv.shield;L.push(o)}}startCutscene('bless',t,t.x,t.y);setTimeout(()=>{if(G)L.forEach(blessFx)},1900)}
   const k=m.k,I=ITEMS[k]||{name:k};
   if(mine){D.items[k]=Math.max(0,(D.items[k]||0)-1);saveNow();

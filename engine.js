@@ -561,7 +561,7 @@ function makeSim(w, tanks, opts) {
     if (!t.alive || dmg <= 0) return;
     if (src && src !== t && S.teamMode && sameTeam(src, t)) dmg *= FF_MUL;
     if (t.rainbow > 0) { t.rainbow--; E({ e: 'hit', i: t.i, d: 0, rb: t.rainbow }); return; }
-    let sh = 0; if (t.shield) { dmg *= 0.5; t.shield = false; sh = 1; }
+    let sh = 0; if (t.mshield) { dmg *= 0.5; if (t.mshield === 1) { t.mshield = 2; sh = 2; } else sh = 3; } /* 🔰 강화 방어막: 맞은 차례 동안 피해 절반 */ else if (t.shield) { dmg *= 0.5; t.shield = false; sh = 1; }
     dmg = Math.min(t.hp, Math.max(1, Math.round(dmg))); t.hp -= dmg;
     E({ e: 'hit', i: t.i, d: dmg, sh, cov: cov !== undefined && cov < 0.8 ? Math.round((1 - cov) * 100) : 0, hp: t.hp });
     if (src && src !== t) { if (sameTeam(src, t) && S.teamMode) { E({ e: 'ff', i: t.i, by: src.i }); } else { t.lastHit = src; src.dmgDealt = (src.dmgDealt || 0) + dmg; goldFor(src, '피해 보상', dmg); } }
@@ -686,9 +686,9 @@ function makeSim(w, tanks, opts) {
     if (p.x < 0 || p.x >= WW || p.y > WH) { p.dead = true; return; }
     if (tankHit(p) || p.dleft <= 0) { p.drilling = false; explode(p); } }
   /* ⚡🌊☀️ 필살기 (index.html의 ultApplyS와 같은 규칙): 제우스 = 반지름 450 안 적 체력 절반, 포세이돈 = 모든 적 피해 35 + 밀어냄, 태양신 = 모든 적 체력 1/4만 (최소 25) */
-  function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow; t.shield = false; t.rainbow = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; } }
+  function directHurt(t, d, src) { const sh = t.shield, rb = t.rainbow, ms = t.mshield; t.shield = false; t.rainbow = 0; t.mshield = 0; hurt(t, d, src); if (t.alive) { t.shield = sh; t.rainbow = rb; t.mshield = ms; } }
   // 12/11: 제우스 40%+10, 포세이돈 25%+5, 태양신 30%+8 — 방어막은 % 부분만 반으로(쓰고 사라짐), 무지개 방어막은 못 막음
-  function ultHurt(t, k, src) { const sh = t.shield; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; if (sh) text(t.x, t.y - 100, '🛡 방어막! % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) t.rainbow = rb; }
+  function ultHurt(t, k, src) { const ms = t.mshield, sh = t.shield || ms; const U = { zeus: [0.40, 10], poseidon: [0.25, 5], earth: [0.05, 5], sun: [0.30, 8] }[k]; const d = Math.max(1, Math.round(t.hp * U[0] * (sh ? 0.5 : 1)) + U[1]); /* 12/11: % + 고정 피해(확정), 방어막은 % 부분만 반으로 */ const rb = t.rainbow; t.shield = false; t.rainbow = 0; t.mshield = 0; if (sh) text(t.x, t.y - 100, (ms ? '🔰 강화 방어막!' : '🛡 방어막!') + ' % 피해 절반', '#88ffff', 18); hurt(t, d, src); if (t.alive) { t.rainbow = rb; if (ms) t.mshield = 2; } }
   // 🟫 대지신의 분노 (index.html earthPlan·earthFill과 같은 규칙)
   function earthPlan(L) { const R = Math.random, deps = []; for (const t of L) { const full = R() < 0.45, top = full ? t.y - 80 - R() * 36 : t.y - 30 - R() * 16; deps.push({ x: Math.round(t.x), hw: Math.round(75 + R() * 35), top: Math.round(top), H: Math.round(t.y + 12 - top) }); }
     for (let i = 0; i < 26; i++) { const x = Math.round(40 + R() * (WW - 80)); let sy = 0; while (sy < WH && !isSolid(x, sy)) sy++; if (sy >= WH - 30) continue; const h = 12 + R() * 28; deps.push({ x, hw: Math.round(h * 2.2 + 10 + R() * 20), top: Math.round(sy - h), H: Math.round(h + 6) }); } return deps; }
