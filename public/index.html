@@ -80,8 +80,10 @@ textarea.inp{min-height:70px;resize:vertical}
 #fineCtl .fb{width:46px;height:46px;border-radius:13px;background:#24406b;border:2px solid rgba(255,255,255,.25);font-size:18px;font-weight:900;color:#fff;touch-action:none}
 #fineCtl .fb:active,#fineCtl .fb.on{background:#3b6fb5}
 #fineCtl .fv{min-width:56px;text-align:center;font-weight:900;font-size:15px;line-height:1.1}#fineCtl .fv small{display:block;font-size:11px;opacity:.75;font-weight:700}
-#fineCtl .ffire{height:50px;padding:0 14px;border-radius:14px;background:#e8590c;border:2px solid #ffd8a8;font-weight:900;font-size:16px;color:#fff}
-@media (max-width:560px){#fineCtl{gap:4px;padding:5px}#fineCtl .fb{width:40px;height:40px}#fineCtl .fv{min-width:44px;font-size:13px}#fineCtl .ffire{padding:0 9px;font-size:14px}}
+#fineCtl .fgauge{display:flex;flex-direction:column;gap:3px;min-width:150px}#fineCtl .fgauge small{font-size:12px;font-weight:800;opacity:.9}#fineCtl .gbar{position:relative;height:16px;border-radius:8px;background:#0b1a30;border:2px solid rgba(255,255,255,.35);overflow:hidden}#fineCtl .gbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd43b,#ff922b 50%,#f03e3e)}#fineCtl .gbar em{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 4px #000;left:0}
+#aimCancel{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:7;background:rgba(201,42,42,.92);border:3px solid #ffc9c9;color:#fff;font-weight:900;font-size:17px;border-radius:16px;padding:10px 18px;touch-action:none;line-height:1.2}#aimCancel small{display:block;font-size:11px;font-weight:700;opacity:.85}
+#fineCtl .ffire small{display:block;font-size:10px;font-weight:700;opacity:.9}#fineCtl .ffire{line-height:1.15;white-space:nowrap;height:50px;padding:0 14px;border-radius:14px;background:#e8590c;border:2px solid #ffd8a8;font-weight:900;font-size:16px;color:#fff}
+@media (max-width:560px){#fineCtl .fgauge{min-width:96px}#fineCtl{gap:4px;padding:5px}#fineCtl .fb{width:40px;height:40px}#fineCtl .fv{min-width:44px;font-size:13px}#fineCtl .ffire{padding:0 9px;font-size:14px}}
 #bQuizHud{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));background:#f08c00;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #b36800}
 .tray{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:84px;max-height:calc(100vh - 150px);background:rgba(10,20,40,.95);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;width:min(372px,calc(100vw - 20px));border:2px solid #2f4a78;z-index:60}
 .tray .trhead{display:flex;align-items:center;gap:6px}.tray .trhead b{flex:1;font-size:15px;padding-left:4px}
@@ -288,9 +290,10 @@ table.res .n{text-align:right}
   <div id="qSlots"></div>
   <div id="fineCtl" class="hidden">
     <div class="fg"><button class="fb" data-f="a-">▼</button><div class="fv"><small>각도</small><span id="fAng">45°</span></div><button class="fb" data-f="a+">▲</button></div>
-    <div class="fg"><button class="fb" data-f="p-">−</button><div class="fv"><small>힘</small><span id="fPow">100</span></div><button class="fb" data-f="p+">+</button></div>
-    <button class="ffire" id="bFineFire">🔥 발사</button>
+    <div class="fgauge"><small>힘 <b id="fPow">0</b></small><div class="gbar"><i id="fFill"></i><em id="fLast"></em></div></div>
+    <button class="ffire" id="bFineFire">🔥 발사<small>누른 채로 · 떼면 발사</small></button>
   </div>
+  <button id="aimCancel" class="hidden">✖ 조준 취소 <small>여기서 손 떼기 · Esc · 오른쪽 클릭</small></button>
   <button id="bQuizHud" class="hidden">📝 기다리는 동안 문제 풀기</button>
   <button id="bShopHud" class="hidden">🛒 탈락… 상점에서 다음 라운드 준비</button>
   <div id="tray" class="tray hidden"></div>
@@ -2251,6 +2254,7 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();try{musicUpdate()}catch(_){}
   pan={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y};G.panHold=3});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];cam.z=pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(10,pinch.d0);G.panHold=3;G.zoomHold=6;G.camManual=true;clampCam();return}
+  if(aim&&(e.buttons&2)){aimCancelNow();return}
   if(aim){aim.x=e.clientX;aim.y=e.clientY;const dx=aim.sx-e.clientX,dy=aim.sy-e.clientY;aim.len=Math.hypot(dx,dy);
     if(aim.len>10){aim.ang=Math.atan2(dy,dx);aim.base=clamp(aim.len/(Math.min(cw,ch)*0.42)*POWMAX,0,POWMAX);
       // 손가락이 화면 끝에 닿았는데 더 당기고 싶을 때: 끝에서 누르고 있으면 힘이 계속 차오름
@@ -2317,24 +2321,43 @@ $('#bFocus').onclick=()=>focusMe();$('#bFollow').onclick=()=>toggleFollow();
 const POWMAX=200; // 힘 최대 (100이면 넓은 맵 끝까지 못 감)
 /* 🎯 정밀 조준: 당겨서 놓으면 바로 쏘지 않고, ▲▼ 각도 1°·−+ 힘 1씩 맞춘 뒤 🔥 발사 (화면 끝에서 당길 자리가 모자랄 때) */
 function fineMode(){return !!(D&&D.set&&D.set.fine)&&!(G&&G.ropeArm)}
-function fineP(t){if(t.aimPow==null)t.aimPow=Math.round(t.lastPow||100);return t.aimPow}
 function fineDeg(a){let d=Math.round(-a*180/Math.PI);d=((d%360)+360)%360;return d}
 function fineStep(k){if(!myAimTurn()||!G.me)return;const t=G.me;
-  if(k==='a+'||k==='a-'){let d=-t.angle*180/Math.PI;d=((d%360)+360)%360;const right=d<90||d>270;const up=k==='a+';d+=(up===right)?1:-1;t.angle=-Math.round(d)*Math.PI/180}
-  else{t.aimPow=clamp(fineP(t)+(k==='p+'?1:-1),5,POWMAX)}fineUi()}
-function fineUi(){const box=$('#fineCtl');if(!box)return;const on=fineMode()&&myAimTurn()&&!aim;box.classList.toggle('hidden',!on);if(!on)return;const t=G.me;$('#fAng').textContent=fineDeg(t.angle)+'°';$('#fPow').textContent=fineP(t)}
-function fineFire(){if(!myAimTurn())return;const t=G.me;fire(t,t.angle,Math.round(fineP(t)),G.weapon);fineUi()}
+  let d=-t.angle*180/Math.PI;d=((d%360)+360)%360;const right=d<90||d>270;const up=k==='a+';d+=(up===right)?1:-1;t.angle=-Math.round(d)*Math.PI/180;fineUi()}
+/* 힘 게이지(포트리스식): 누르는 동안 힘이 차오르고, 꽉 차면 내려갔다 다시 올라감. 떼면 그 힘으로 발사 */
+const CHG_SPD=POWMAX/1.7; // 0→최대 1.7초
+function chgStart(){if(!fineMode()||!myAimTurn()||G.chg)return;G.chg={p:5,dir:1};fineUi()}
+function chgTick(dt){const c=G&&G.chg;if(!c)return;if(!myAimTurn()){G.chg=null;return}c.p+=c.dir*CHG_SPD*dt;if(c.p>=POWMAX){c.p=POWMAX;c.dir=-1}else if(c.p<=5){c.p=5;c.dir=1}}
+function chgRelease(){const c=G&&G.chg;if(!c)return;G.chg=null;if(myAimTurn())fire(G.me,G.me.angle,Math.round(c.p),G.weapon);fineUi()}
+/* ✖ 조준 취소: 당기는 중·힘 모으는 중 모두. Esc, 오른쪽 클릭, 화면의 ✖ 버튼(그 위에서 손을 떼거나 다른 손가락으로 누름) */
+function aimCancelNow(){const had=aim||(G&&G.chg);aim=null;if(G)G.chg=null;if(had){toast('✖ 조준 취소',900)}fineUi()}
+function overCancel(e){const b=$('#aimCancel');if(!b||b.classList.contains('hidden'))return false;const r=b.getBoundingClientRect();return e.clientX>=r.left-8&&e.clientX<=r.right+8&&e.clientY>=r.top-8&&e.clientY<=r.bottom+8}
+function fineUi(){const box=$('#fineCtl');if(!box)return;const busy=!!(aim&&aim.len>10)||!!(G&&G.chg);const cb=$('#aimCancel');if(cb)cb.classList.toggle('hidden',!(busy&&G&&myAimTurn()));
+  const on=fineMode()&&myAimTurn()&&!aim;box.classList.toggle('hidden',!on);if(!on)return;const t=G.me,c=G.chg;
+  $('#fAng').textContent=fineDeg(t.angle)+'°';const p=c?c.p:0;$('#fPow').textContent=c?Math.round(p):(t.lastPow?'지난 '+Math.round(t.lastPow):'0');
+  $('#fFill').style.width=(p/POWMAX*100)+'%';const lm=$('#fLast');lm.style.display=t.lastPow?'block':'none';lm.style.left='calc('+(clamp(t.lastPow||0,0,POWMAX)/POWMAX*100)+'% - 1px)'}
 function fineBtnLbl(){const b=$('#bFine');if(b){b.classList.toggle('on',!!(D&&D.set.fine));b.textContent=D&&D.set.fine?'🎯 정밀 켜짐':'🎯 정밀 조준'}}
-function toggleFine(){if(!D)return;D.set.fine=!D.set.fine;saveNow();fineBtnLbl();fineUi();toast(D.set.fine?'🎯 정밀 조준 켜짐 — 당겨서 놓으면 조준만 돼요. ▲▼ 각도 · −+ 힘을 맞추고 🔥 발사!':'🎯 정밀 조준 꺼짐 — 당겨서 놓으면 바로 발사',2600)}
+function toggleFine(){if(!D)return;D.set.fine=!D.set.fine;if(G)G.chg=null;saveNow();fineBtnLbl();fineUi();toast(D.set.fine?'🎯 정밀 조준 켜짐 — 당기거나 ▲▼로 각도를 정하고, 🔥 발사(스페이스)를 누르고 있다가 떼면 발사!':'🎯 정밀 조준 꺼짐 — 당겨서 놓으면 바로 발사',2800)}
 {const rep={};document.querySelectorAll('#fineCtl .fb').forEach(b=>{const k=b.dataset.f;const stop=()=>{clearTimeout(rep[k]);clearInterval(rep[k+'i']);b.classList.remove('on')};
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ensureAudio();b.classList.add('on');fineStep(k);rep[k]=setTimeout(()=>{let n=0;rep[k+'i']=setInterval(()=>{fineStep(k);n++;if(n===12){clearInterval(rep[k+'i']);rep[k+'i']=setInterval(()=>fineStep(k),35)}},80)},380)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))});
-  $('#bFineFire').addEventListener('click',e=>{e.stopPropagation();fineFire()});$('#bFine').onclick=e=>{e.stopPropagation();toggleFine()}}
-addEventListener('keydown',e=>{if(!G||!fineMode()||!myAimTurn()||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;const c=e.code;
-  if(c==='KeyR'){fineStep('a+');e.preventDefault()}else if(c==='KeyF'){fineStep('a-');e.preventDefault()}else if(c==='KeyT'){fineStep('p+');e.preventDefault()}else if(c==='KeyG'){fineStep('p-');e.preventDefault()}else if(c==='Enter'){fineFire();e.preventDefault()}});
-function aimTick(dt){fineUi();if(!aim||!aim.edge||aim.pow>=POWMAX)return;aim.bonus=(aim.bonus||0)+dt*90;aim.pow=clamp((aim.base||0)+aim.bonus,0,POWMAX)}
+  const fb=$('#bFineFire');
+  fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ensureAudio();if(e.button===2)return;try{fb.setPointerCapture(e.pointerId)}catch(_){}chgStart()});
+  fb.addEventListener('pointermove',e=>{if(G&&G.chg&&(e.buttons&2))aimCancelNow()});
+  fb.addEventListener('pointerup',e=>{if(!G||!G.chg)return;if(overCancel(e))aimCancelNow();else chgRelease()});
+  fb.addEventListener('pointercancel',()=>aimCancelNow());fb.addEventListener('contextmenu',e=>e.preventDefault());
+  const cb=$('#aimCancel');cb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();aimCancelNow()});
+  $('#bFine').onclick=e=>{e.stopPropagation();toggleFine()}}
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(aim||(G&&G.chg))aimCancelNow()});
+addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;const c=e.code;
+  if(c==='Escape'&&(aim||G.chg)){aimCancelNow();e.preventDefault();e.stopImmediatePropagation();return}
+  if(!fineMode()||!myAimTurn())return;
+  if(c==='KeyR'){fineStep('a+');e.preventDefault()}else if(c==='KeyF'){fineStep('a-');e.preventDefault()}
+  else if(c==='Space'||c==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)chgStart()}});
+addEventListener('keyup',e=>{if(!G||!G.chg)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();chgRelease()}});
+function aimTick(dt){chgTick(dt);fineUi();if(!aim||!aim.edge||aim.pow>=POWMAX)return;aim.bonus=(aim.bonus||0)+dt*90;aim.pow=clamp((aim.base||0)+aim.bonus,0,POWMAX)}
 function endPtr(e){ptrs.delete(e.pointerId);
-  if(aim){const a=aim;aim=null;if(a.len>=24&&a.pow>=5&&myAimTurn()){if(fineMode()){G.me.angle=a.ang;G.me.aimPow=Math.round(a.pow);toast('🎯 ▲▼ 각도 · −+ 힘을 맞추고 🔥 발사',1500)}else fire(G.me,a.ang,Math.round(a.pow),G.weapon)}else if(a.len>4)toast('발사 취소')}
+  if(aim){const a=aim;aim=null;if(a.len>=24&&a.pow>=5&&myAimTurn()){if(overCancel(e)){aimCancelNow();return}if(fineMode()){G.me.angle=a.ang;toast('🎯 각도를 정했어요 — 🔥 발사(스페이스)를 누르고 있다가 떼세요',1700)}else fire(G.me,a.ang,Math.round(a.pow),G.weapon)}else if(a.len>4)toast('발사 취소')}
   if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();cam.z*=1-clamp(e.deltaY,-100,100)*0.0015;G.panHold=3;G.zoomHold=6;G.camManual=true;clampCam()},{passive:false});
@@ -2921,7 +2944,7 @@ function drawNameTag(t,x,y,s){const fs=Math.max(13,17.5/s*0.8);const pad=fs*0.45
   ctx.textBaseline='alphabetic';ctx.restore();
   function rr(a,b,c,d,r){ctx.beginPath();ctx.moveTo(a+r,b);ctx.arcTo(a+c,b,a+c,b+d,r);ctx.arcTo(a+c,b+d,a,b+d,r);ctx.arcTo(a,b+d,a,b,r);ctx.arcTo(a,b,a+c,b,r);ctx.closePath()}}
 function drawAimPreview(){
-  const t=G.me;if(!myAimTurn())return;const dragging=aim&&aim.len>10,fineOn=fineMode()&&!dragging;const showing=dragging||fineOn;const ang=dragging?aim.ang:t.angle;const pow=dragging?aim.pow:fineOn?fineP(t):(t.lastPow||0);
+  const t=G.me;if(!myAimTurn())return;const dragging=aim&&aim.len>10,fineOn=fineMode()&&!dragging;const showing=dragging||fineOn;const ang=dragging?aim.ang:t.angle;const pow=dragging?aim.pow:fineOn?(G.chg?G.chg.p:(t.lastPow||100)):(t.lastPow||0);
   if(G.ropeArm){const h=ropeRay(t,ang);const L=h?h.d:ROPE.max;ctx.strokeStyle=h?'rgba(255,255,255,.9)':'rgba(255,255,255,.35)';ctx.setLineDash([8,8]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(t.x,t.y-14);ctx.lineTo(t.x+Math.cos(ang)*L,t.y-14+Math.sin(ang)*L);ctx.stroke();ctx.setLineDash([]);
     if(h){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h.x,h.y,6,0,7);ctx.fill()}return}
   if(showing||G.scope){const r=simulate(t,ang,Math.max(5,pow),G.scope?G.wind:0,6,true);const pts=r.pts;const lim=G.scope?pts.length:Math.min(pts.length,22);
