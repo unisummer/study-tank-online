@@ -18,7 +18,7 @@ const WSTAT = {
 };
 const MULTI_OFF = [0, -1, 1, -2, 2, -3, 3, -4, 4].map(k => k * 0.012), MULTI_GAP = 0.045;
 const SUPER = ['triple', 'leap', 'napalm', 'air', 'death', 'nuke', 'dirtL'];
-const MAPKEYS = ['hills', 'sky', 'canyon', 'towers', 'scorched', 'donuts', 'sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland'];
+const MAPKEYS = ['hills', 'sky', 'canyon', 'towers', 'scorched', 'donuts', 'sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland', 'flower', 'rainbow'];
 const CRATE_POOL = [['nuke', 1], ['death', 2], ['air', 3], ['triple', 3], ['napalm', 3], ['leap', 3], ['dirtL', 2], ['gold', 3], ['repair', 2]];
 const HEAL = { repairS: 15, repair: 20, repairL: 25 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -135,6 +135,56 @@ function paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank,
       const holes = Math.round(w * (bot - top) / 9000), hs = []; for (let h = 0; h < holes; h++) { const r = rand(16, 54), hx = rand(x0 + r, x0 + w - r), hy = rand(top + r + 10, bot - r); ellipse(hx, hy, r, r, 0); hs.push({ hx, hy, r }); }
       hs.sort((a, b) => a.hy - b.hy); for (let i = 0; i < hs.length; i++) { const h = hs[i]; if (h.r < 30) continue; let up = null, bd = 1e9; for (let j = 0; j < i; j++) { const o = hs[j]; const d = Math.hypot(o.hx - h.hx, o.hy - h.hy); if (d < bd) { bd = d; up = o; } }
         const tx = up && bd < 220 ? up.hx : h.hx, ty = up && bd < 220 ? up.hy : top + (h.hx - x0) * slope - 10; const st = Math.max(6, Math.ceil(Math.hypot(tx - h.hx, ty - h.hy) / 7)); for (let k2 = 0; k2 <= st; k2++) { const q = k2 / st; ellipse(h.hx + (tx - h.hx) * q, h.hy + (ty - h.hy) * q, 15, 15, 0); } } }
+  } else if (kind === 'flower') {
+    // 꽃밭: 부드러운 꽃 언덕 + 키다리 꽃(줄기 위 꽃송이가 발판) + 꽃 덤불. 맨 아래는 부서지지 않는 암반
+    // 재료: 4 분홍 꽃잎, 5 노랑 꽃술, 6 초록 줄기·잎, 7 하양 꽃잎, 8 보라 꽃잎, 9 주황 꽃잎
+    const ph = [rand(0, 6), rand(0, 6), rand(0, 6)], PET = [4, 7, 8, 9, 4];
+    const surf = x => WH * 0.66 + Math.sin(x / 260 + ph[0]) * 48 + Math.sin(x / 97 + ph[1]) * 16 + Math.sin(x / 37 + ph[2]) * 4;
+    for (let x = 0; x < WW; x++) col(x, surf(x), WH - 1, 1);
+    // 키다리 꽃: 줄기(살짝 휘어짐) + 잎 두 장 + 납작한 꽃송이(위에 올라설 수 있음)
+    const nF = Math.max(3, Math.round(WW / 650));
+    for (let i = 0; i < nF; i++) {
+      const bx = WW * (0.08 + 0.84 * (i + 0.5) / nF) + rand(-60, 60), by = surf(bx) + 6, hy = by - rand(210, 400), amp = rand(-38, 38), pc = PET[Math.floor(R() * PET.length)];
+      const sx = t => bx + Math.sin(t * Math.PI) * amp * (1 - t * 0.4);
+      for (let y = Math.floor(hy); y <= by; y++) { const t = (by - y) / (by - hy); const x = sx(t); for (let k = -6; k <= 6; k++) col(x + k, y, y, 6); }
+      for (const [tt, sd] of [[rand(0.28, 0.4), -1], [rand(0.5, 0.62), 1]]) { const lx = sx(tt), ly = by - (by - hy) * tt; ellipse(lx + sd * 26, ly - 4, rand(24, 32), rand(7, 10), 6); }
+      const cx = sx(1), cy = hy, pr = rand(44, 60);
+      for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; ellipse(cx + Math.cos(an) * pr * 0.78, cy + Math.sin(an) * pr * 0.3, pr * 0.62, pr * 0.27, pc); }
+      ellipse(cx, cy - 2, pr * 0.5, pr * 0.24, 5);
+    }
+    // 언덕 위 꽃 덤불: 초록 덤불 위에 작은 꽃송이
+    for (let x = rand(40, 120); x < WW - 40; x += rand(110, 210)) {
+      const y = surf(x), bw = rand(26, 46), bh = rand(14, 22); ellipse(x, y + 4, bw, bh, 6);
+      const n = 3 + Math.floor(R() * 3), pc = PET[Math.floor(R() * PET.length)];
+      for (let j = 0; j < n; j++) { const fx = x + rand(-bw * 0.7, bw * 0.7), fy = y + 4 - bh * 0.75 + rand(-3, 4); ellipse(fx, fy, 6, 5, pc); ellipse(fx, fy, 2.5, 2.5, 5); }
+    }
+    // 하늘에 떠 있는 커다란 꽃잎 발판 하나둘
+    const k = Math.max(1, Math.round(WW / 1800));
+    for (let i = 0; i < k; i++) { const x = rand(WW * 0.15, WW * 0.85), y = WH * rand(0.2, 0.32), w = rand(60, 90); ellipse(x, y, w, rand(10, 14), PET[Math.floor(R() * PET.length)]); ellipse(x, y - 3, w * 0.25, 5, 5); }
+  } else if (kind === 'rainbow') {
+    // 무지개 다리: 바다 위 구름 섬들을 커다란 무지개 아치가 이어 줌. 아치 위를 걷고, 아치 밑으로 쏠 수 있음. 아래는 물
+    // 재료: 10~15 빨·주·노·초·파·보 무지개 띠, 16 구름
+    const RB = [10, 11, 12, 13, 14, 15], sw = 9;
+    const nC = Math.max(3, Math.round(WW / 820)) + 1, cl2 = [];
+    for (let i = 0; i < nC; i++) {
+      const x = WW * (0.07 + 0.86 * i / (nC - 1)) + (i && i < nC - 1 ? rand(-50, 50) : 0), y = WH * rand(0.64, 0.75), w = rand(105, 150), h = rand(34, 46);
+      ellipse(x, y, w, h, 16); ellipse(x - w * 0.5, y - h * 0.55, w * 0.45, h * 0.75, 16); ellipse(x + w * 0.45, y - h * 0.6, w * 0.5, h * 0.8, 16); ellipse(x, y - h * 0.9, w * 0.4, h * 0.7, 16);
+      cl2.push({ x, top: y - h * 1.5, w });
+    }
+    // 이웃한 구름 사이 무지개 아치 (바깥 빨강 → 안쪽 보라)
+    for (let i = 0; i < nC - 1; i++) {
+      const a = cl2[i], b = cl2[i + 1], xa = a.x + a.w * 0.15, xb = b.x - b.w * 0.15, cx = (xa + xb) / 2, rx = (xb - xa) / 2, by = Math.max(a.top, b.top) + 30;
+      const ry = Math.min(rx * rand(0.55, 0.85), by - WH * 0.16);
+      for (let k2 = 0; k2 < RB.length; k2++) {
+        const rxo = rx - k2 * sw, ryo = ry - k2 * sw, rxi = rxo - sw, ryi = ryo - sw;
+        for (let x = Math.ceil(cx - rxo); x <= cx + rxo; x++) { const dx = x - cx, yo = by - ryo * Math.sqrt(Math.max(0, 1 - (dx / rxo) * (dx / rxo))), yi = Math.abs(dx) < rxi ? by - ryi * Math.sqrt(Math.max(0, 1 - (dx / rxi) * (dx / rxi))) : by; col(x, yo, yi, RB[k2]); }
+      }
+    }
+    // 하늘에 뜬 작은 구름 발판과 짧은 무지개 다리
+    const k = Math.max(2, Math.round(WW / 1300));
+    for (let i = 0; i < k; i++) { const x = rand(WW * 0.12, WW * 0.88), y = WH * rand(0.18, 0.34), w = rand(50, 80); ellipse(x, y, w, rand(13, 18), 16); ellipse(x - w * 0.3, y - 10, w * 0.4, 13, 16); ellipse(x + w * 0.25, y - 12, w * 0.45, 14, 16); }
+    for (let i = 0; i < Math.max(1, Math.round(WW / 2200)); i++) { const x0 = rand(WW * 0.2, WW * 0.7), len = rand(180, 280), y0 = WH * rand(0.3, 0.42);
+      for (let x = x0; x < x0 + len; x++) { const t = (x - x0) / len, y = y0 - Math.sin(t * Math.PI) * 40; for (let k2 = 0; k2 < 3; k2++) col(x, y + k2 * 5, y + k2 * 5 + 4, RB[k2 * 2]); } }
   }
   void cl; void valleys;
 }
@@ -187,8 +237,8 @@ function envNew() { return { list: [], seq: 1, water: null }; }
 function envPool(kind) {
   if (kind === 'wcave') return [['hole', 3], ['crystal', 3], ['gust', 2], ['qbox', 3], ['balloon', 2], ['tide', 2], ['bridge', 2], ['pillar', 3], ['frost', 3]];
   const p = [['cloud', 3], ['meteor', 2], ['bridge', 2], ['hole', 2], ['gust', 2], ['crystal', 2], ['balloon', 3], ['qbox', 3], ['boss', 1], ['pillar', 4], ['frost', 4]];
-  if (!['hills', 'scorched', 'sphinx'].includes(kind)) p.push(['tide', 2]);
-  if (['hills', 'scorched', 'sphinx', 'canyon', 'grave', 'towers', 'sky'].includes(kind)) p.push(['volcano', 2], ['ice', 2]);
+  if (!['hills', 'scorched', 'sphinx', 'flower'].includes(kind)) p.push(['tide', 2]);
+  if (['hills', 'scorched', 'sphinx', 'canyon', 'grave', 'towers', 'sky', 'flower'].includes(kind)) p.push(['volcano', 2], ['ice', 2]);
   return p;
 }
 function envClamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -379,7 +429,7 @@ function gasLabel(o) { return (o.fire ? '🔥 불길 -' : '☠ 독가스 -') + o
 function genWorld(seed, kind, nTanks) {
   const R = rng(seed); const rand = (a, b) => a + R() * (b - a);
   if (!MAPKEYS.includes(kind)) kind = MAPKEYS[Math.floor(R() * MAPKEYS.length)];
-  const themeIdx = Math.floor(R() * 5);
+  let themeIdx = Math.floor(R() * 5); if (kind === 'flower') themeIdx = 5; else if (kind === 'rainbow') themeIdx = 6; /* 꽃밭·무지개는 전용 테마 */
   nTanks = nTanks || 4;
   const WW = Math.round(clamp(1800 + nTanks * 400, 2600, 5000)), WH = 1300;
   const mat = new Uint8Array(WW * WH);
@@ -418,7 +468,7 @@ function genWorld(seed, kind, nTanks) {
     let j = 0;
     for (let x = 0; x < WW; x++) { while (j < pts.length - 2 && pts[j + 1][0] < x) j++; const [x0, y0] = pts[j], [x1, y1] = pts[j + 1]; const t = clamp((x - x0) / Math.max(1, x1 - x0), 0, 1); const e = (1 - Math.cos(t * Math.PI)) / 2; col(x, y0 + (y1 - y0) * e + Math.sin(x / 37 + ph[0]) * 9 + Math.sin(x / 13 + ph[1]) * 4, WH - 1, 1); }
     for (let i = 0; i < k; i++) if (R() < 0.6) { const x = (i + 1) * seg + rand(-60, 60); rect(x - rand(80, 140), WH * rand(0.35, 0.55), rand(90, 160), 22, 2); }
-  } else if (['sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland'].includes(kind)) {
+  } else if (['sphinx', 'logbridge', 'island', 'grave', 'wisland', 'wcave', 'cheese', 'wland', 'flower', 'rainbow'].includes(kind)) {
     paintExtraMap(kind, WW, WH, nTanks, rand, R, col, rect, ellipse, plank, valleys);
   } else if (kind === 'donuts') {
     // 도넛 섬: 하늘에 도넛 모양 땅이 잔뜩, 탱크는 저마다 도넛 안에서 시작 (껍질을 부숴야 밖으로 쏠 수 있음)
@@ -448,7 +498,7 @@ function genWorld(seed, kind, nTanks) {
       if (i < k - 1 && R() < 0.6) { const nx = (i + 1.5) / k * WW; plank(tx + tw / 2, ty + rand(0, 60), Math.max(60, nx - tx - tw), 18); }
     }
   }
-  const bedrockY = (kind === 'hills' || kind === 'scorched' || kind === 'sphinx') ? WH - 40 : 99999;
+  const bedrockY = (kind === 'hills' || kind === 'scorched' || kind === 'sphinx' || kind === 'flower') ? WH - 40 : 99999;
   if (bedrockY < WH) rect(0, bedrockY, WW, WH - bedrockY, 2);
   const solid = new Uint8Array(WW * WH); for (let i = 0; i < mat.length; i++) solid[i] = mat[i] ? 1 : 0;
   return { WW, WH, mat, solid, kind, valleys, bedrockY, themeIdx, seed, nukeR: Math.round(WW / 6), R };

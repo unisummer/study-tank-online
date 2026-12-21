@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s);
 const ON={token:null,name:null,ws:null,channel:'public',className:'',rooms:[],online:[],room:null,you:null,saveT:0,retry:0,classCode:''};
 window.ONLINE=ON;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MAPNAME={random:'랜덤',hills:'언덕 평원',sky:'층층 하늘섬',canyon:'절벽 계곡',towers:'탑과 다리',scorched:'스코치드 협곡',donuts:'도넛 섬',sphinx:'스핑크스 계단',logbridge:'외나무다리',island:'구름 섬',grave:'비석 언덕',wisland:'웜즈 섬',wcave:'웜즈 동굴',cheese:'치즈 섬',wland:'웜즈 대지'};
+const MAPNAME={random:'랜덤',hills:'언덕 평원',sky:'층층 하늘섬',canyon:'절벽 계곡',towers:'탑과 다리',scorched:'스코치드 협곡',donuts:'도넛 섬',sphinx:'스핑크스 계단',logbridge:'외나무다리',island:'구름 섬',grave:'비석 언덕',wisland:'웜즈 섬',wcave:'웜즈 동굴',cheese:'치즈 섬',wland:'웜즈 대지',flower:'꽃밭',rainbow:'무지개 다리'};
 const DATANAME={phon:'음운의 변동',add1:'덧셈 (한 자리)',add2:'덧셈 (두 자리)',sub1:'뺄셈',gugu:'구구단',div1:'나눗셈',pos:'품사',roma:'로마자 표기법',free:'자유 문제',eng:'고1 영단어'};
 const QUICK=['안녕!','잘했어!','한 판 더!','문제 풀고 올게','준비됐어?','좋은 게임!'];
 
@@ -364,7 +364,8 @@ function buildTerrain(world){
   for(let x=0;x<WW;x++){let depth=-1;
     for(let y=0;y<WH;y++){const i=y*WW+x,j=i*4,m=mat[i];
       if(m){depth=depth<0?0:depth+1;const nz=((x*73856093^y*19349663)>>>0)%23-11;let col;
-        if(m===3){col=wd;const dark=(x%64<2)||depth>=17;col=[col[0]-(dark?35:0)+nz,col[1]-(dark?30:0)+nz,col[2]-(dark?20:0)+nz];if(depth<4)col=[ct[0],ct[1],ct[2]]}
+        if(m>=4){col=exCol(m,x,y,depth,nz)}
+        else if(m===3){col=wd;const dark=(x%64<2)||depth>=17;col=[col[0]-(dark?35:0)+nz,col[1]-(dark?30:0)+nz,col[2]-(dark?20:0)+nz];if(depth<4)col=[ct[0],ct[1],ct[2]]}
         else if(m===2){const row=Math.floor(y/26);const mortar=(y%26<2)||((x+(row%2)*24)%48<2);col=mortar?[90,92,102]:[st[0]+nz,st[1]+nz,st[2]+nz]}
         else{const t=y/WH;col=[c1[0]+(c2[0]-c1[0])*t+nz,c1[1]+(c2[1]-c1[1])*t+nz,c1[2]+(c2[2]-c1[2])*t+nz];if(depth<7)col=ct}
         d[j]=col[0];d[j+1]=col[1];d[j+2]=col[2];d[j+3]=255}
