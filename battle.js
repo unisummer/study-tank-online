@@ -55,7 +55,7 @@ class Battle {
       const hpMax = Math.round(100 * (1 + 0.03 * armor));
       return { i, uid: p.uid, name: p.name, team: p.team, isAI: p.ai, color: p.color, x: spawns[i].x, y: spawns[i].y, vx: 0, vy: 0, air: false, peak: 0,
         hp: hpMax, hpMax, alive: true, angle: spawns[i].x < this.world.WW / 2 ? -Math.PI / 4 : -Math.PI * 3 / 4, dmgMul: 1 + 0.03 * barrel, fuelMax: 100 * (1 + 0.03 * engine),
-        skin: p.ai ? p.aiSkin : (lo.skin || 'tank'), shield: !!lo.startShield && !p.ai, tier: p.uid && this.io.tier ? this.io.tier(p.uid) : null, rainbow: 0, chute: false, boat: false, spider: false, rot: 0, roundKills: 0, ammo: p.ai ? AI_AMMO() : null };
+        skin: p.ai ? p.aiSkin : (lo.skin || 'tank'), shield: lo.startSh === 'shield' && !p.ai, mshield: lo.startSh === 'mshield' && !p.ai ? 1 : 0, tier: p.uid && this.io.tier ? this.io.tier(p.uid) : null, rainbow: lo.startSh === 'rainbow' && !p.ai ? 3 : 0, chute: false, boat: !!lo.startBoat && !p.ai, spider: false, rot: 0, roundKills: 0, ammo: p.ai ? AI_AMMO() : null };
     });
     this.sim = E.makeSim(this.world, this.tanks, { teamMode: this.teamMode });
     this.roundGold = {}; this.ops = []; this.cycle = 1;

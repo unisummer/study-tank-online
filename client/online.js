@@ -349,7 +349,7 @@ $('#orSupply').onclick=()=>openQuiz({title:'보급 받기',goal:3,earn:false,onD
 const TE=window.TankEngine;
 const BT={pmap:new Map(),play:null,lastPos:0,posKey:'',fell:false,aiAim:null,myI:-1};
 const NAMEW=k=>(WEAPONS[k]||WEAPONS.basic).name;
-function sendLoadout(){if(!D)return;send({t:'loadout',up:{armor:D.up.armor|0,barrel:D.up.barrel|0,engine:D.up.engine|0},startShield:(D.items.startShield||0)>0,skin:D.skin||'tank'})}
+function sendLoadout(){if(!D)return;send({t:'loadout',up:{armor:D.up.armor|0,barrel:D.up.barrel|0,engine:D.up.engine|0},startShield:(D.items.startShield||0)>0,startSh:(BT.sentSh=pickStartSh())?STARTSH[BT.sentSh]:'',startBoat:(D.items.startBoat||0)>0,skin:D.skin||'tank'})} /* 시작 방어막 슬롯 + 시작 구명정 */
 window.onSkinChange=()=>{if(ON.room)sendLoadout()};
 function onStart(m){addSys('#orChat','대전 시작! 맵을 만드는 중…');const r=m.room||ON.room;BT.eng=!!(r&&r.data==='eng');
   if(BT.eng){D.gold=Math.max(0,D.gold-ENG_FEE);saveNow();toast(`📘 영단어 버전: 참가비 ${ENG_FEE}G를 냈어요. 보상은 경기가 끝나고 영단어 ${ENG_CLAIM}문제로 받아요`,3200)}else toast('대전 시작!',1500)}
@@ -392,7 +392,7 @@ function onRound(info){
   cam.z=0.8;cam.x=G.me.x;cam.y=G.me.y-150;G.teleArm=false;mapView=null;$('#bMap').textContent='🗺 전체 맵';
   addText(G.me.x,G.me.y-80,`라운드 ${G.round} · ${MAPS[world.kind].name}`,'#fff',2.4,26);
   addText(G.me.x,G.me.y-50,G.teamMode?`나는 ${OTN(G.me.team)}`:'내 탱크는 여기!','#bfe2ff',2.4,18);
-  if(G.me.shield&&!G.me.isAI&&D.items.startShield>0){D.items.startShield--;saveNow();addText(G.me.x,G.me.y-110,`시작 방어막 켜짐! (남은 ${D.items.startShield}개)`,'#8ff',2.2,18)}
+  if(!G.me.isAI){const k=BT.sentSh,on=k&&((k==='startShield'&&G.me.shield)||(k==='startMshield'&&G.me.mshield)||(k==='startRainbow'&&G.me.rainbow>0));useStartItems(G.me,false,on?k:null,!!G.me.boat)}
   updateHud();
 }
 function onTurn(m){if(!G||!G.online)return;finishPlay();if(m.msh)m.msh.forEach((v,i)=>{if(G.tanks[i])G.tanks[i].mshield=v});if(typeof wordTipNext==='function')wordTipNext();if(m.tw)G.twisters=m.tw;if(m.env)G.env=m.env;if(m.twNew&&typeof addText==='function'){const t=m.tw[m.tw.length-1];if(t)addText(t.x,t.base-t.h-20,m.twNew===2?'🔥 불꽃 회오리 등장! 피해 2배':'🌪 회오리 등장!',m.twNew===2?'#ff8a3d':'#d8ecff',2.2,22)}
