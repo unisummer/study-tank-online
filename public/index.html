@@ -82,7 +82,7 @@ textarea.inp{min-height:70px;resize:vertical}
 #fineCtl .fv{min-width:56px;text-align:center;font-weight:900;font-size:15px;line-height:1.1}#fineCtl .fv small{display:block;font-size:11px;opacity:.75;font-weight:700}
 #fineCtl .fgauge{display:flex;flex-direction:column;gap:3px;min-width:150px}#fineCtl .fgauge small{font-size:12px;font-weight:800;opacity:.9}#fineCtl .gbar{position:relative;height:16px;border-radius:8px;background:#0b1a30;border:2px solid rgba(255,255,255,.35);overflow:hidden}#fineCtl .gbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd43b,#ff922b 50%,#f03e3e)}#fineCtl .gbar em{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 4px #000;left:0}
 #aimCancel{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:7;background:rgba(201,42,42,.92);border:3px solid #ffc9c9;color:#fff;font-weight:900;font-size:17px;border-radius:16px;padding:10px 18px;touch-action:none;line-height:1.2}#aimCancel small{display:block;font-size:11px;font-weight:700;opacity:.85}
-#fineCtl .ffire small{display:block;font-size:10px;font-weight:700;opacity:.9}#fineCtl .ffire{line-height:1.15;white-space:nowrap;height:50px;padding:0 14px;border-radius:14px;background:#e8590c;border:2px solid #ffd8a8;font-weight:900;font-size:16px;color:#fff}
+#fineCtl .ffire small{display:block;font-size:10px;font-weight:700;opacity:.9}#fineCtl .ffire{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;white-space:nowrap;height:50px;padding:0 14px;border-radius:14px;background:#e8590c;border:2px solid #ffd8a8;font-weight:900;font-size:16px;color:#fff}
 @media (max-width:560px){#fineCtl .fgauge{min-width:96px}#fineCtl{gap:4px;padding:5px}#fineCtl .fb{width:40px;height:40px}#fineCtl .fv{min-width:44px;font-size:13px}#fineCtl .ffire{padding:0 9px;font-size:14px}}
 #bQuizHud{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));background:#f08c00;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #b36800}
 .tray{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:84px;max-height:calc(100vh - 150px);background:rgba(10,20,40,.95);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;width:min(372px,calc(100vw - 20px));border:2px solid #2f4a78;z-index:60}
@@ -234,6 +234,36 @@ table.res .n{text-align:right}
 
 .coinfly{position:fixed;z-index:80;font-size:22px;pointer-events:none;transition:transform .62s cubic-bezier(.55,-0.35,.7,1),opacity .25s .45s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 @keyframes gpulse{0%{transform:scale(1)}40%{transform:scale(1.25);box-shadow:0 0 14px #ffd43b}100%{transform:scale(1)}}.gpulse{animation:gpulse .35s}
+
+/* 📱 휴대폰 화면(짧은 쪽 480px 이하): 글자·버튼을 줄이고, 글자 버튼은 아이콘만, 기다리는 동안 버튼은 작은 동그라미로 */
+body.phone .top{gap:4px}body.phone .top .row{gap:4px!important}
+body.phone #hud .top .pill{font-size:11.5px;padding:4px 9px}
+#msRow{cursor:pointer}.ms-cam{flex-wrap:wrap}
+body.phone #myStat{width:128px;padding:5px 7px;top:calc(max(6px,env(safe-area-inset-top)) + 32px);border-radius:11px}
+body.phone .ms-row{font-size:11px}body.phone .ms-bar{height:12px;margin-top:3px}body.phone #msHpTxt{font-size:9.5px}
+body.phone .ms-cam{gap:4px;margin-top:4px}
+.ms-cam .pill::before{content:attr(data-ic)}body:not(.phone) .ms-cam .pill::before{content:none}
+body.phone .ms-cam small{display:none}body.phone .ms-cam .pill{flex:1 1 0;height:26px;padding:0;font-size:0}body.phone .ms-cam .pill::before{font-size:14px}
+#myStat.mini .ms-cam{display:none}
+body.phone #bQuizHud,body.phone #bShopHud{transform:none;width:46px;height:46px;padding:0;font-size:0;border-radius:50%;bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 2px 0 rgba(0,0,0,.35);opacity:.9}
+body.phone #bQuizHud{left:calc(50% + 4px)}body.phone #bShopHud{left:calc(50% - 50px)}
+body.phone #bQuizHud::before,body.phone #bShopHud::before{content:attr(data-ic);font-size:22px}
+body.phone #qSlots{bottom:62px;gap:4px}body.phone .qs{width:40px;height:40px;border-radius:10px}body.phone .qs .nm{display:none}body.phone .qs .ic{font-size:17px}body.phone .qs .ky{display:none}
+body.phone:not(.myturn) #qSlots{display:none}
+body.phone .cbtn{width:48px;height:48px;font-size:18px;border-radius:14px}body.phone #bJump{font-size:12px!important}
+body.phone .wbtn{height:48px;font-size:12.5px;padding:0 9px;border-radius:14px}body.phone .wbtn small{font-size:10px}
+body.phone .fuel,body.phone .fuel .bar{width:48px}body.phone .fuel{font-size:9px}
+body.phone .bl,body.phone .br{gap:5px}
+body.phone #turnBar{top:calc(max(6px,env(safe-area-inset-top)) + 32px);width:min(320px,44vw)}body.phone #turnBar .tb-lab{font-size:11px;padding:2px 9px;margin-bottom:2px}body.phone #turnBar .tb-out{height:8px}
+body.phone #turnOrder{font-size:10px;padding:2px 9px;top:calc(max(6px,env(safe-area-inset-top)) + 70px)}
+body.phone #hint{display:none}
+body.phone #wordTip{top:84px;font-size:12px;padding:3px 10px}
+body.phone #toast{font-size:12.5px;padding:6px 11px;top:24%;border-width:1.5px}
+body.phone #bigTimer{bottom:64px;min-width:48px;padding:2px 6px 3px;border-width:2px;left:8px}body.phone #bigTimer b{font-size:24px}body.phone #bigTimer span{font-size:9px;max-width:70px}
+body.phone #fineCtl{bottom:60px;left:44%;gap:4px;padding:4px 6px;border-width:1.5px;border-radius:14px}body.phone #fineCtl .fb{width:34px;height:34px;font-size:14px;border-radius:10px}body.phone #fineCtl .fv{min-width:36px;font-size:12px}body.phone #fineCtl .fv small{font-size:9px}
+body.phone #fineCtl .fgauge{min-width:78px}body.phone #fineCtl .fgauge small{font-size:10px}body.phone #fineCtl .gbar{height:11px}
+body.phone #fineCtl .ffire{height:38px;padding:0 10px;font-size:14px;border-radius:11px}body.phone #fineCtl .ffire small{display:none}
+body.phone #aimCancel{top:64px;font-size:13px;padding:5px 12px;border-width:2px}body.phone #aimCancel small{display:none}
 </style>
 </head>
 <body>
@@ -270,9 +300,9 @@ table.res .n{text-align:right}
   <div id="turnBar" class="hidden"><div class="tb-lab" id="tbLab"></div><div class="tb-out"><div class="tb-in" id="tbIn"></div></div></div>
   <div id="wordTip" class="hidden"></div>
   <div id="myStat">
-    <div class="ms-row"><span class="ms-name" id="msName">나</span><span id="msBuff"></span></div>
+    <div class="ms-row" id="msRow" title="눌러서 버튼 접기·펴기"><span class="ms-name" id="msName">나</span><span id="msBuff"></span></div>
     <div class="ms-bar"><div id="msHp"></div><span id="msHpTxt">100 / 100</span></div>
-    <div class="ms-cam"><button class="pill" id="bFocus">📍 내 탱크 <small>Q</small></button><button class="pill" id="bFollow">🎥 따라가기 <small>E</small></button><button class="pill" id="bFine">🎯 정밀 조준</button></div>
+    <div class="ms-cam"><button class="pill" id="bFocus" data-ic="📍">📍 내 탱크 <small>Q</small></button><button class="pill" id="bFollow" data-ic="🎥">🎥 따라가기 <small>E</small></button><button class="pill" id="bFine" data-ic="🎯">🎯 정밀 조준</button></div>
   </div>
   <div class="bl" id="moveCtl">
     <button class="cbtn" id="bL">◀</button>
@@ -294,8 +324,8 @@ table.res .n{text-align:right}
     <button class="ffire" id="bFineFire">🔥 발사<small>누른 채로 · 떼면 발사</small></button>
   </div>
   <button id="aimCancel" class="hidden">✖ 조준 취소 <small>여기서 손 떼기 · Esc · 오른쪽 클릭</small></button>
-  <button id="bQuizHud" class="hidden">📝 기다리는 동안 문제 풀기</button>
-  <button id="bShopHud" class="hidden">🛒 탈락… 상점에서 다음 라운드 준비</button>
+  <button id="bQuizHud" class="hidden" data-ic="📝">📝 기다리는 동안 문제 풀기</button>
+  <button id="bShopHud" class="hidden" data-ic="🛒">🛒 탈락… 상점에서 다음 라운드 준비</button>
   <div id="tray" class="tray hidden"></div>
 </div>
 
@@ -2234,6 +2264,10 @@ $('#fnLobby').onclick=()=>{G=null;document.body.classList.remove('battle');openL
 const cv=$('#cv'),ctx=cv.getContext('2d');
 let cw=0,ch=0,dpr=1,baseScale=1;const cam={x:WW/2,y:WH/2,z:1};
 function resize(){dpr=Math.min(2,window.devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);cv.style.width=cw+'px';cv.style.height=ch+'px';baseScale=ch/620}
+/* 📱 휴대폰이면 body에 phone 표시 → 작은 화면용 모양(아이콘만·작은 글자) */
+function phoneCheck(){document.body.classList.toggle('phone',Math.min(innerWidth,innerHeight)<=480)}
+function isPhone(){return document.body.classList.contains('phone')}
+addEventListener('resize',phoneCheck);phoneCheck();
 addEventListener('resize',resize);resize();
 const sc=()=>baseScale*cam.z;
 function toWorld(sx,sy){const s=sc();return{x:cam.x+(sx-cw/2)/s,y:cam.y+(sy-ch/2)/s}}
@@ -2317,7 +2351,9 @@ function camFollow(dt,tx,ty){dirStep(dt);const k=1-Math.pow(0.02,dt);
   const f=aimFrame();if(f){cam.x+=(f.x-cam.x)*k;cam.y+=(f.y-cam.y)*k;cam.z+=(f.z-cam.z)*Math.min(1,k*0.8);return}}
   cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
   if(!(typeof mapView!=='undefined'&&mapView)&&!(G.zoomHold>0))cam.z+=(camStdZ()-cam.z)*Math.min(1,k*0.6)}  // 화면 크기는 늘 같게(직접 확대하면 잠깐 그대로)
-$('#bFocus').onclick=()=>focusMe();$('#bFollow').onclick=()=>toggleFollow();
+$('#bFocus').onclick=()=>focusMe();
+/* 내 상태창 이름 줄을 누르면 아래 버튼 줄을 접기·펴기 (화면을 넓게) */
+$('#msRow').onclick=()=>{const m=$('#myStat');m.classList.toggle('mini');if(D){D.set.msMini=m.classList.contains('mini');saveNow()}};$('#bFollow').onclick=()=>toggleFollow();
 const POWMAX=200; // 힘 최대 (100이면 넓은 맵 끝까지 못 감)
 /* 🎯 정밀 조준: 당겨서 놓으면 바로 쏘지 않고, ▲▼ 각도 1°·−+ 힘 1씩 맞춘 뒤 🔥 발사 (화면 끝에서 당길 자리가 모자랄 때) */
 function fineMode(){return !!(D&&D.set&&D.set.fine)&&!(G&&G.ropeArm)}
@@ -2355,7 +2391,7 @@ addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT'||e.target.tagNa
   if(c==='KeyR'){fineStep('a+');e.preventDefault()}else if(c==='KeyF'){fineStep('a-');e.preventDefault()}
   else if(c==='Space'||c==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)chgStart()}});
 addEventListener('keyup',e=>{if(!G||!G.chg)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();chgRelease()}});
-function aimTick(dt){chgTick(dt);fineUi();if(!aim||!aim.edge||aim.pow>=POWMAX)return;aim.bonus=(aim.bonus||0)+dt*90;aim.pow=clamp((aim.base||0)+aim.bonus,0,POWMAX)}
+function aimTick(dt){chgTick(dt);fineUi();document.body.classList.toggle('myturn',!!(G&&myAimTurn()));if(!aim||!aim.edge||aim.pow>=POWMAX)return;aim.bonus=(aim.bonus||0)+dt*90;aim.pow=clamp((aim.base||0)+aim.bonus,0,POWMAX)}
 function endPtr(e){ptrs.delete(e.pointerId);
   if(aim){const a=aim;aim=null;if(a.len>=24&&a.pow>=5&&myAimTurn()){if(overCancel(e)){aimCancelNow();return}if(fineMode()){G.me.angle=a.ang;toast('🎯 각도를 정했어요 — 🔥 발사(스페이스)를 누르고 있다가 떼세요',1700)}else fire(G.me,a.ang,Math.round(a.pow),G.weapon)}else if(a.len>4)toast('발사 취소')}
   if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null}
@@ -2487,7 +2523,7 @@ function updOrder(){const to=$('#turnOrder');if(!to)return;const show=G&&G.tanks
 function critMsg(){const m=$('#critMsg');if(!m)return;m.classList.remove('on');void m.offsetWidth;m.classList.add('on');clearTimeout(critMsg.t);critMsg.t=setTimeout(()=>m.classList.remove('on'),1400);
 }
 function myTurnBanner(){if(inDeadShop()&&G&&G.me&&G.me.alive){hideAllScreens();updateHud();toast('🎯 내 차례! 상점을 닫았어요')}const b=$('#turnBanner');if(!b)return;b.classList.add('on');sfx('myturn');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('on'),1500)}
-function updateHud(){if(!G||!G.tanks)return;updateMyStat();fineBtnLbl();const mine=G.cur===G.me;
+function updateHud(){if(!G||!G.tanks)return;updateMyStat();fineBtnLbl();$('#myStat').classList.toggle('mini',!!(D&&D.set.msMini));const mine=G.cur===G.me;
   $('#hRound').textContent=(G.teamMode?(G.online?`팀전 ${[...new Set(G.tanks.map(t=>t.team))].sort().map(k=>'ABCDEFGH'[k]+(G.teamWins[k]||0)).join(':')} · `:`팀전 ${G.teamWins[0]}:${G.teamWins[1]} · `):'')+`라운드 ${G.round}/${G.totalRounds} · ${G.cycle}바퀴`;
   const ht=$('#hTurn');ht.classList.toggle('mine',mine&&G.me.alive);
   ht.innerHTML=mine?`내 차례 <b id="hTimer">${Math.ceil(G.timer)}</b>`:`${G.teamMode&&G.cur?(G.cur.team===0?'🔵 ':'🔴 '):''}${escapeHtml(G.cur?G.cur.name:'')} 차례`;
@@ -2926,7 +2962,7 @@ function drawTank(t){
 }
 // 이름표: 탱크 아래에 진한 색 띠(팀전=팀 색, 개인전=탱크 색) + 흰 글자 + 티어 배지. 내 탱크는 노란 테두리
 function nameTagTier(t){if(t.isAI&&!t.uid)return {short:'AI',color:'#9aa3ad'};if(t.tier)return t.tier;if(t===G.me&&!G.online)return tierOf(D.stats);return {short:'?',color:'#9aa3ad'}}
-function drawNameTag(t,x,y,s){const fs=Math.max(13,17.5/s*0.8);const pad=fs*0.45,h=fs*1.5;
+function drawNameTag(t,x,y,s){const fs=Math.max(13,17.5/s*0.8)*(isPhone()?0.7:1);const pad=fs*0.45,h=fs*1.5;
   ctx.font=`800 ${fs}px system-ui`;const nw=ctx.measureText(t.name).width;
   const tr=nameTagTier(t);ctx.font=`900 ${fs*0.8}px system-ui`;const bw=ctx.measureText(tr.short).width+pad*1.4;
   const w=bw+nw+pad*3,x0=x-w/2,y0=y;
@@ -2963,12 +2999,12 @@ function drawOffscreen(){if(!G||!G.tanks||!G.me)return;const me=G.me;
     const pad=34;const cx=cw/2,cy=ch/2;let t=1e9;
     if(dx)t=Math.min(t,((dx>0?cw-pad:pad)-cx)/dx);if(dy)t=Math.min(t,((dy>0?ch-pad:pad)-cy)/dy);
     const x=cx+dx*t,y=cy+dy*t,a=Math.atan2(dy,dx);const col=G.teamMode?'#ff5a5f':o.color;
-    ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=col;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-8,-11);ctx.lineTo(-8,11);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-    ctx.font='800 12px system-ui';ctx.textAlign='center';const tx=clamp(x-dx*30,40,cw-40),ty=clamp(y-dy*24,16,ch-10);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(o.name,tx,ty);ctx.fillStyle='#fff';ctx.fillText(o.name,tx,ty)}}
+    const ph=isPhone();ctx.save();ctx.translate(x,y);ctx.rotate(a);if(ph)ctx.scale(0.7,0.7);ctx.fillStyle=col;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-8,-11);ctx.lineTo(-8,11);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    ctx.font=ph?'800 9.5px system-ui':'800 12px system-ui';ctx.textAlign='center';const tx=clamp(x-dx*30,40,cw-40),ty=clamp(y-dy*24,16,ch-10);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(o.name,tx,ty);ctx.fillStyle='#fff';ctx.fillText(o.name,tx,ty)}}
 // 미니맵 (오른쪽 위) — 눌러서 그곳으로 화면 이동
 const MINI={x:0,y:0,w:0,h:0};let miniCv=null,miniT=0;
 function miniHit(x,y){return G&&G.tanks&&x>=MINI.x&&x<=MINI.x+MINI.w&&y>=MINI.y&&y<=MINI.y+MINI.h}
-function drawMini(){if(!G||!G.tanks||(typeof mapView!=='undefined'&&mapView))return;const w=Math.min(220,cw*0.26),h=w*WH/WW;MINI.w=w;MINI.h=h;MINI.x=cw-w-10;MINI.y=Math.max(8,0)+50;
+function drawMini(){if(!G||!G.tanks||(typeof mapView!=='undefined'&&mapView))return;const ph=isPhone(),w=ph?Math.min(130,cw*0.17):Math.min(220,cw*0.26),h=w*WH/WW;MINI.w=w;MINI.h=h;MINI.x=cw-w-(ph?6:10);MINI.y=ph?34:50;
   if(!miniCv||miniDirty&&performance.now()-miniT>300){miniCv=miniCv||document.createElement('canvas');miniCv.width=Math.round(w*dpr);miniCv.height=Math.round(h*dpr);const mc=miniCv.getContext('2d');mc.clearRect(0,0,miniCv.width,miniCv.height);mc.drawImage(terrain,0,0,miniCv.width,miniCv.height);miniDirty=false;miniT=performance.now()}
   ctx.fillStyle='rgba(10,20,40,.55)';ctx.fillRect(MINI.x-3,MINI.y-3,w+6,h+6);ctx.drawImage(miniCv,MINI.x,MINI.y,w,h);
   for(const t of G.tanks){if(!t.alive)continue;ctx.fillStyle=t.color;ctx.beginPath();ctx.arc(MINI.x+t.x/WW*w,MINI.y+t.y/WH*h,t===G.me?4:3,0,7);ctx.fill();if(t===G.cur){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}}
