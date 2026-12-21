@@ -153,6 +153,11 @@ class Battle {
     else if (k === 'shield') { if (t.shield || t.rainbow > 0 || t.mshield || (t.shieldN || 0) >= 3) ok = false; else { t.shield = true; t.shieldN = (t.shieldN || 0) + 1; } }
     else if (k === 'mshield') { if (t.shield || t.rainbow > 0 || t.mshield || (t.shieldN || 0) >= 3) ok = false; else { t.mshield = 1; t.shieldN = (t.shieldN || 0) + 1; } } // 🔰 강화 방어막
     else if (k === 'rainbow') { if (t.shield || t.rainbow > 0 || t.mshield || (t.shieldN || 0) >= 3) ok = false; else { t.rainbow = 3; t.shieldN = (t.shieldN || 0) + 1; } }
+    else if (k === 'prank') { if ((t.prankN || 0) >= 1) ok = false; else { // 😜 유호연의 장난: 시전자를 뺀 모든 탱크에 스파이더 + 맵 곳곳으로 흩어짐
+      t.prankN = 1; const w = this.world, ev = this.sim.envView(), sea = ev && ev.water != null ? ev.water : (w.bedrockY >= w.WH ? w.WH - 8 : null);
+      const al = this.tanks.filter(o => o.alive && o !== t), sp = E.prankSpots((x, y) => E.isSolidW(w, x, y), w.WW, w.WH, al.length, Math.random, sea, [{ x: t.x, y: t.y }]), cv = [];
+      al.forEach((o, j) => { const p = sp[j]; if (!p) return; if (p.c === 2) { E.carveW(w, p.x, p.y, p.cr); cv.push([p.x, p.y, p.cr]); } const q = E.prankPose(p); Object.assign(o, { x: q.x, y: q.y, rot: q.rot, spider: true, vx: 0, vy: 0, air: false, chuteOpen: false, buried: false, detachT: 0 }); });
+      team = { views: al.map(o => this.tankView(o)), cv }; } }
     else if (k === 'bless') { if ((t.blessN || 0) >= 1) ok = false; else { t.blessN = 1; team = this.tanks.filter(o => o.alive && (this.teamMode ? o.team === t.team : o === t)); for (const o of team) { o.hp = Math.min(o.hpMax, o.hp + 10); if (!o.shield && !(o.rainbow > 0) && !o.mshield) o.shield = true; } team = team.map(o => this.tankView(o)); } }   // 🌸 유하영의 축복: 팀 전원 체력 +10, 방어막 1개 (라운드당 1번)
     else if (k === 'chute') t.chute = true;
     else if (k === 'boat') { if (t.boat) ok = false; else t.boat = true; }

@@ -525,7 +525,7 @@ window.onlineFire=function(ang,pow,w){if(!G||G.state!=='aim'||G.cur!==G.me)retur
   send({t:'b_fire',a:+ang.toFixed(4),pw:pow,w,x:+me2.x.toFixed(1),y:+me2.y.toFixed(1),dbl:!!w2,w2:w2||undefined,warp:!!warp});updateHud()};
 window.onlineBoat=function(x){send({t:'b_boat',x:+x.toFixed(1)})};
 window.onlineSkip=function(){if(!G||G.state!=='aim'||G.cur!==G.me)return;const t=G.me;G.ghost=null;send({t:'b_pos',x:+t.x.toFixed(1),y:+t.y.toFixed(1),a:+t.angle.toFixed(3),r:+(t.rot||0).toFixed(2)});send({t:'b_skip'});G.state='sent';updateHud()};
-window.onlineItem=function(k){const t=G.me;if(k==='bless'&&(t.blessN||0)>=1){toast('유하영의 축복은 한 라운드에 1번만 쓸 수 있어요');return}
+window.onlineItem=function(k){const t=G.me;if(k==='bless'&&(t.blessN||0)>=1){toast('유하영의 축복은 한 라운드에 1번만 쓸 수 있어요');return}if(k==='prank'&&(t.prankN||0)>=1){toast('유호연의 장난은 한 라운드에 1번만 쓸 수 있어요');return}
   if(ITEMS[k].heal&&(t.healN||0)>=3){toast('수리는 한 라운드에 3번까지예요');return}if((k==='shield'||k==='rainbow'||k==='mshield')&&(t.shieldN||0)>=3){toast('방어막은 한 라운드에 3번까지예요');return}
   if(ITEMS[k].heal){if(G.repairUsed){toast('수리는 한 턴에 한 번만 할 수 있어요');return}if(t.hp>=t.hpMax){toast('체력이 가득해요');return}}
   if((k==='shield'||k==='rainbow'||k==='mshield')&&anySh(t)){toast('방어막은 겹쳐 쓸 수 없어요');return}
@@ -534,6 +534,10 @@ function onItemRes(m){if(!G||!G.online)return;const t=G.tanks[m.i];if(!t)return;
   if(!m.ok){if(mine)toast('지금은 쓸 수 없어요');return}
   const v=m.tank;t.hp=v.hp;t.shield=v.shield;t.mshield=v.mshield||0;if(m.k==='mshield'&&v.mshield)addText(t.x,t.y-50,'🔰 강화 방어막!','#9fd0ff',1.4,17);t.rainbow=v.rainbow;t.chute=v.chute;t.boat=!!v.boat;if(v.spider&&!t.spider){t.spider=true;t.detachT=0}
   if(m.k==='bless'&&m.team){t.blessN=1;const L=[];for(const tv of m.team){const o=G.tanks[tv.i];if(o){o.hp=tv.hp;o.shield=tv.shield;L.push(o)}}startCutscene('bless',t,t.x,t.y);setTimeout(()=>{if(G)L.forEach(blessFx)},1900)}
+  if(m.k==='prank'&&m.team){t.prankN=1;const P=m.team;startCutscene('prank',t,t.x,t.y);for(const c of P.cv||[])carve(c[0],c[1],c[2]);
+    /* 내 탱크가 옮겨지면 바로 맞춤(내가 움직여 옛 자리를 서버로 보내지 않게), 나머지는 컷신 끝에 펑! */
+    for(const tv of P.views||[]){const o=G.tanks[tv.i];if(o&&o===G.me){setFromView(o,tv);o.detachT=0}}
+    setTimeout(()=>{if(!G)return;const L=[];for(const tv of P.views||[]){const o=G.tanks[tv.i];if(!o)continue;prankPoof(o);setFromView(o,tv);o.detachT=0;L.push(o)}L.forEach(prankPoof)},1900)}
   const k=m.k,I=ITEMS[k]||{name:k};
   if(mine){D.items[k]=Math.max(0,(D.items[k]||0)-1);saveNow();
     if(I.heal){G.repairUsed=true;addText(t.x,t.y-50,`+${I.heal} 수리`,'#7dffb1',1.2,18)}

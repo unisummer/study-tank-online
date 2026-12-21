@@ -424,6 +424,37 @@ function gasHits(st, tanks, onlyI, land, gasOnly) {
   return out;
 }
 function gasLabel(o) { return (o.fire ? '🔥 불길 -' : '☠ 독가스 -') + o.dmg; }
+
+/* 😜 유호연의 장난: 살아 있는 탱크 n대를 맵 곳곳으로 흩어 놓을 자리 고르기 (혼자 하기·서버 공용)
+   c:0 땅 위(서 있기) · c:1 발판·섬의 아랫면(거꾸로 매달리기) · c:2 땅속 작은 구멍(새로 파서 들어감, carve 반지름 cr)
+   solid(x,y) = 땅인지, sea = 물 높이(없으면 null), rnd = 0~1 난수, keep = 피할 자리(시전자) — 시전자는 움직이지 않음 */
+function prankSpots(solid, WW, WH, n, rnd, sea, keep) {
+  const lim = Math.min(WH - 25, sea != null ? sea - 30 : WH - 25), floors = [], ceils = [], pockets = [];
+  for (let x = 40; x < WW - 40; x += 19) {
+    let prev = solid(x, 0);
+    for (let y = 1; y < lim; y++) {
+      const s = solid(x, y);
+      if (s && !prev) { if (y > 50 && !solid(x, y - 30) && !solid(x - 10, y - 26) && !solid(x + 10, y - 26) && solid(x - 8, y + 2) && solid(x + 8, y + 2)) floors.push({ x, y, c: 0 }); }
+      else if (!s && prev) { let free = y + 44 < lim; for (let k = 2; free && k < 42; k += 4) if (solid(x, y + k) || solid(x - 11, y + k) || solid(x + 11, y + k)) free = false; if (free && solid(x - 10, y - 2) && solid(x + 10, y - 2)) ceils.push({ x, y, c: 1 }); }
+      prev = s;
+    }
+  }
+  for (let x = 60; x < WW - 60; x += 37) for (let y = 60; y < lim - 10; y += 29) {
+    let ok = true; for (const [dx, dy] of [[0, 0], [-46, 0], [46, 0], [0, -46], [0, 40], [-32, -32], [32, -32], [-32, 32], [32, 32]]) if (!solid(x + dx, y + dy)) { ok = false; break; }
+    if (ok) pockets.push({ x, y, c: 2, cr: 27 });
+  }
+  const out = [], far = (p) => out.concat(keep || []).every(o => Math.hypot(o.x - p.x, o.y - p.y) > 150); /* keep = 그대로 있는 시전자 자리 */
+  const pick = (L) => { if (!L.length) return null; for (let k = 0; k < 40; k++) { const p = L[Math.floor(rnd() * L.length)]; if (far(p)) return p; } return null; };
+  for (let i = 0; i < n; i++) {
+    const r = rnd(); let p = null;
+    if (r < 0.42) p = pick(ceils); else if (r < 0.62) p = pick(pockets);
+    if (!p) p = pick(floors) || pick(ceils) || pick(pockets) || floors[Math.floor(rnd() * Math.max(1, floors.length))] || null;
+    if (p) out.push(Object.assign({}, p));
+  }
+  return out;
+}
+/* 고른 자리에 탱크를 놓을 때의 탱크 좌표(x, 발 위치 y, 회전) */
+function prankPose(p) { return p.c === 1 ? { x: p.x, y: p.y + 21, rot: Math.PI } : p.c === 2 ? { x: p.x, y: p.y + 24, rot: 0 } : { x: p.x, y: p.y, rot: 0 }; }
 /*EXTRA_MAPS_END*/
 /* ---------- 맵 만들기 (재료: 1 흙, 2 돌, 3 나무 발판) ---------- */
 function genWorld(seed, kind, nTanks) {
@@ -836,6 +867,6 @@ function makeSim(w, tanks, opts) {
   return S;
 }
 
-const API = { GRAV, VMAX, WINDMAX, WSTAT, SUPER, MAPKEYS, HEAL, rng, genWorld, isSolidW, carveW, dirtW, pickSpawns, makeSim, surfaceYW };
+const API = { GRAV, VMAX, WINDMAX, WSTAT, SUPER, MAPKEYS, HEAL, rng, genWorld, isSolidW, carveW, dirtW, pickSpawns, makeSim, surfaceYW, prankSpots, prankPose };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.TankEngine = API;
 })(typeof window !== 'undefined' ? window : this);
