@@ -434,7 +434,7 @@ function applyEv(e){const t=e.i!==undefined?G.tanks[e.i]:null;
       addText(t.x,Math.min(t.y,WH-40)-70,t===G.me?'내 탱크 격파…':'격파!','#fff',1.6,24);G.shake=16;sfx('bigboom');
       for(let i=0;i<50;i++){const a=rand(0,7),s=rand(60,380);G.parts.push({x:t.x,y:Math.min(t.y,WH)-10,vx:Math.cos(a)*s,vy:Math.sin(a)*s-100,life:rand(0.6,1.2),max:1.2,size:rand(3,9),color:i%3?t.color:'#ffb347',grav:400})}break}
     case 'drill':drillStartFx(e.x,e.y);break;
-    case 'ult':startCutscene(e.k,G.tanks[e.i],e.x,e.y);break;
+    case 'ult':if(e.k==='zeus'){zeusRing(e.x,e.y);const o=G.tanks[e.i];setTimeout(()=>{if(G)startCutscene('zeus',o,e.x,e.y)},ZEUS_PRE*1000)}else startCutscene(e.k,G.tanks[e.i],e.x,e.y);break;
     case 'bolt':boltFx(e.x,e.y,!!e.c);break;
     case 'sunray':sunrayFx(e.x,e.y);break;
     case 'earth':earthApply(e.d,(e.bur||[]).map(i=>G.tanks[i]).filter(Boolean));break;

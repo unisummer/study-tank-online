@@ -708,7 +708,7 @@ function makeSim(w, tanks, opts) {
   function explode(p) {
     if (p.warp) { warpLand(p); return; }
     p.dead = true; const W = WSTAT[p.w];
-    if (W.ult) { E({ e: 'ult', k: p.w, x: Math.round(p.x), y: Math.round(p.y), i: p.owner.i }); S.delayed.push({ t: 2.6, fn: () => ultApply(p) }); return; }
+    if (W.ult) { E({ e: 'ult', k: p.w, x: Math.round(p.x), y: Math.round(p.y), i: p.owner.i }); S.delayed.push({ t: p.w === 'zeus' ? 3.9 : 2.6, fn: () => ultApply(p) }); return; } /* 제우스는 범위 원 1.3초가 먼저 */
     if (W.gas && !p.owner.env) { const g = gasNew(S.env, p.w, p.x, p.y, tanks.indexOf(p.owner), surfTop); if (g) { E({ e: 'gas', g: Object.assign({}, g, { hit: undefined }), px: Math.round(p.x), py: Math.round(p.y) }); text(p.x, p.y - 40, g.fire ? '🔥 불길!' : '☠ 독구름!', g.fire ? '#ffb347' : '#b6ff6b', 22); for (const h of gasHits(S.env, tanks, null, true, g)) { hurt(h.t, h.d, tanks[h.o.oi]); text(h.t.x, h.t.y - 46, gasLabel(h.o), h.o.fire ? '#ffb347' : '#b6ff6b', 18); } } }
     if (!p.owner.env) hitCrates(p.x, p.y, W.r + 24, p.owner);
     const sub = (wk, o) => mkP(Object.assign({ x: p.x, y: p.y, vx: 0, vy: 0, w: wk, owner: p.owner, age: 1 }, o));
